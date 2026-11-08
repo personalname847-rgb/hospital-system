@@ -262,6 +262,7 @@
         if (role === 'radiographer') return 'frontend/radiology/index.php';
         if (role === 'cardiac_technician') return 'frontend/cardiac/index.php';
         if (role === 'cashier') return 'frontend/billing/index.php';
+        if (role === 'medical_aid_officer') return 'frontend/medical-aid/index.php';
         if (role === 'resident_specialist' || role === 'locum_specialist') {
             return 'frontend/specialists/index.php';
         }
@@ -287,6 +288,14 @@
             });
             document.querySelectorAll('.reception-only').forEach((link) => {
                 link.hidden = !['receptionist', 'system_administrator'].includes(user.role.name);
+            });
+            document.querySelectorAll('.medical-aid-only').forEach((link) => {
+                link.hidden = ![
+                    'medical_aid_officer',
+                    'cashier',
+                    'receptionist',
+                    'system_administrator',
+                ].includes(user.role.name);
             });
             document.querySelectorAll('.nursing-only').forEach((link) => {
                 link.hidden = !['nurse', 'system_administrator'].includes(user.role.name);

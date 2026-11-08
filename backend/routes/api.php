@@ -50,6 +50,7 @@ function dispatchApiRequest(string $method, string $path): void
     $billingPaymentId = null;
     $specialistReferralId = null;
     $specialistReferralAction = null;
+    $specialistReferralDetailsId = null;
     $outsideReferralId = null;
     $therapyReferralId = null;
     $therapyAction = null;
@@ -126,6 +127,14 @@ function dispatchApiRequest(string $method, string $path): void
         $routes[$path] = ['POST'];
     }
     if (preg_match(
+        '#^/api/specialists/referrals/([0-9]+)$#',
+        $path,
+        $matches
+    )) {
+        $specialistReferralDetailsId = $matches[1];
+        $routes[$path] = ['GET'];
+    }
+    if (preg_match(
         '#^/api/specialists/outside-referrals/([0-9]+)$#',
         $path,
         $matches
@@ -143,7 +152,11 @@ function dispatchApiRequest(string $method, string $path): void
         $routes[$path] = ['POST'];
     }
 
-    if (!isset($routes[$path])) {
+    if (strpos($path, '/api/medical-aid') === 0) {
+        $routes[$path] = medicalAidRouteMethods($path);
+    }
+
+    if (!isset($routes[$path]) || $routes[$path] === []) {
         jsonError('API route not found.', [], 404);
     }
 
@@ -153,7 +166,9 @@ function dispatchApiRequest(string $method, string $path): void
         ]);
     }
 
-    if ($path === '/api/health') {
+    if (strpos($path, '/api/medical-aid') === 0) {
+        handleMedicalAidApi($method, $path);
+    } elseif ($path === '/api/health') {
         try {
             $database = getDatabaseConnection();
             $database->query('SELECT 1')->fetchColumn();
@@ -272,10 +287,18 @@ function dispatchApiRequest(string $method, string $path): void
             } else {
                 handleSpecialistReferralOutcome($specialistReferralId);
             }
+        } elseif ($specialistReferralDetailsId !== null) {
+            handleSpecialistReferralGet($specialistReferralDetailsId);
         } elseif ($outsideReferralId !== null) {
             handleSpecialistOutsideReferralGet($outsideReferralId);
         } elseif ($path === '/api/specialists/referrals') {
-            handleSpecialistReferralsGet();
+            $status = $_GET['status'] ?? 'active';
+            if (!is_string($status)) {
+                jsonError('Referral status must be text.', [
+                    'status' => 'Choose a supported referral status.',
+                ], 422);
+            }
+            handleSpecialistReferralsGet($status);
         } elseif ($therapyReferralId !== null) {
             if ($therapyAction === 'sessions') {
                 handleTherapySessionCreate($therapyReferralId);

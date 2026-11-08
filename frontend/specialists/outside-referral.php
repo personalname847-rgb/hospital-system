@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../backend/middleware/specialist_page.php';
 $context = requireSpecialistPage();
+$staff = $context['user'];
 $basePath = $context['base_path'];
+$activePage = 'outside-referrals';
 $escape = static function ($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
@@ -19,21 +21,15 @@ $escape = static function ($value): string {
     <link rel="stylesheet" href="../assets/css/auth.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/specialist.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/specialist.js" defer></script>
 </head>
 <body class="dashboard-page admin-page specialist-page outside-referral-page" data-base-path="<?= $escape($basePath) ?>" data-outside-referral-page>
     <div class="dashboard-layout">
-        <aside class="sidebar admin-sidebar">
-            <a class="brand-lockup sidebar-brand" href="index.php"><span class="brand-mark" aria-hidden="true">+</span><span>Care<span class="brand-light">Bridge</span></span></a>
-            <p class="sidebar-caption">SPECIALISTS</p>
-            <nav class="side-nav" aria-label="Specialist navigation">
-                <a class="side-link" href="index.php"><span aria-hidden="true">＋</span> Referrals</a>
-                <a class="side-link" href="../dashboard.php"><span aria-hidden="true">⌂</span> Staff workspace</a>
-            </nav>
-            <div class="sidebar-bottom"><span class="sidebar-version">Hospital Patient Processing<br>Academic prototype</span></div>
-        </aside>
+        <?php require __DIR__ . '/../includes/carebridge-sidebar.php'; ?>
         <main class="dashboard-main">
-            <header class="topbar"><div class="topbar-title"><span class="mobile-brand-mark" aria-hidden="true">+</span><span>Outside referral summary</span></div><div class="topbar-actions"><button class="button button-outline button-small" type="button" data-print>Print summary</button><a class="button button-outline button-small" href="index.php">Back to referrals</a></div></header>
+            <header class="topbar"><div class="topbar-title"><span class="mobile-brand-mark" aria-hidden="true">+</span><span>Outside referral summary</span></div><div class="topbar-actions"><button class="button button-outline button-small" type="button" data-print>Print summary</button><a class="button button-outline button-small" href="outside-referrals.php">Back to outside referrals</a></div></header>
             <section class="dashboard-content admin-content specialist-content">
                 <div class="admin-notice" data-specialist-message role="status" aria-live="polite" hidden></div>
                 <article class="admin-panel outside-letter" data-outside-letter hidden>

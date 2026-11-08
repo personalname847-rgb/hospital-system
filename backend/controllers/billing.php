@@ -148,9 +148,9 @@ function handleBillingTicketPaymentCreate(string $visitId): void
     $input = readJsonRequest();
     $paymentMethod = $input['payment_method'] ?? null;
     if (!is_string($paymentMethod)
-        || !in_array($paymentMethod, ['cash', 'card', 'medical_aid'], true)) {
-        jsonError('Choose a valid payment method.', [
-            'payment_method' => 'Choose cash, card, or medical aid.',
+        || !in_array($paymentMethod, ['cash', 'card'], true)) {
+        jsonError('Choose a supported ticket-payment method.', [
+            'payment_method' => 'Choose cash or card. Medical-aid payments require a recorded insurer remittance.',
         ], 422);
     }
 

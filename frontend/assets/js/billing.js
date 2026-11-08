@@ -148,7 +148,6 @@
                 [
                     ['cash', 'Cash'],
                     ['card', 'Card (simulated)'],
-                    ['medical_aid', 'Medical aid (simulated)'],
                 ].forEach(([value, label]) => {
                     const option = document.createElement('option');
                     option.value = value;

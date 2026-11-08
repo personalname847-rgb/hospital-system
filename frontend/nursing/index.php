@@ -25,6 +25,8 @@ $roleLabel = str_replace('_', ' ', (string) $staff['role_name']);
     <link rel="stylesheet" href="../assets/css/auth.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/nursing.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/nursing.js" defer></script>
 </head>
 <body class="dashboard-page admin-page nursing-page" data-base-path="<?= $escape($basePath) ?>">

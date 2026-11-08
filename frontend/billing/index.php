@@ -23,6 +23,8 @@ $initial = $initialMatch[0] ?? 'C';
     <link rel="stylesheet" href="../assets/css/auth.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/billing.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/billing.js" defer></script>
 </head>
 <body class="dashboard-page admin-page billing-page" data-base-path="<?= $escape($basePath) ?>">
@@ -32,6 +34,7 @@ $initial = $initialMatch[0] ?? 'C';
             <p class="sidebar-caption">BILLING</p>
             <nav class="side-nav" aria-label="Cashier navigation">
                 <a class="side-link active" href="index.php"><span aria-hidden="true">$</span> Ticket payments</a>
+                <a class="side-link" href="../medical-aid/index.php"><span aria-hidden="true">＋</span> Medical aid claims</a>
                 <a class="side-link" href="../dashboard.php"><span aria-hidden="true">⌂</span> Staff workspace</a>
             </nav>
             <div class="sidebar-bottom">
@@ -65,7 +68,7 @@ $initial = $initialMatch[0] ?? 'C';
                         </table>
                     </div>
                 </section>
-                <p class="billing-note">Card and medical-aid approvals are simulated for this academic prototype. Successful payments create a receipt and move the visit to Nursing.</p>
+                <p class="billing-note">Card approval is simulated for this academic prototype. Medical-aid payments must be recorded from an actual insurer remittance in Medical Aid. Successful ticket payments create a receipt and move the visit to Nursing.</p>
             </section>
         </main>
     </div>

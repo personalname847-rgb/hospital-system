@@ -48,8 +48,10 @@ function specialistReferralForUpdate(
         'SELECT referral.specialist_referral_id, referral.visit_id,
                 referral.source_consultation_id, referral.specialist_user_id,
                 referral.reason, referral.clinical_summary, referral.status,
+                referral.accepted_at,
                 visit.patient_id, visit.status AS visit_status,
-                patient.patient_number, patient.first_name, patient.last_name
+                patient.patient_number, patient.first_name, patient.last_name,
+                patient.date_of_birth, patient.gender
          FROM specialist_referrals referral
          INNER JOIN visits visit ON visit.visit_id = referral.visit_id
          INNER JOIN patients patient ON patient.patient_id = visit.patient_id
@@ -151,16 +153,77 @@ function specialistReferralDetails(PDO $database, array $referral): array
         'visit_id' => $visitId,
     ]);
 
+    $outsideReferralsStatement = $database->prepare(
+        'SELECT outside_referral_id, provider_name, clinical_summary,
+                outside_tests_payable, status, created_at
+         FROM outside_referrals
+         WHERE visit_id = :visit_id
+         ORDER BY created_at, outside_referral_id'
+    );
+    $outsideReferralsStatement->execute(['visit_id' => $visitId]);
+
+    $therapyStatement = $database->prepare(
+        'SELECT therapy_referral_id, therapy_type, reason, status, created_at
+         FROM therapy_referrals
+         WHERE visit_id = :visit_id
+         ORDER BY created_at, therapy_referral_id'
+    );
+    $therapyStatement->execute(['visit_id' => $visitId]);
+
+    $prescriptionsStatement = $database->prepare(
+        'SELECT prescription.prescription_id, prescription.consultation_id,
+                prescription.status, prescription.created_at,
+                item.prescription_item_id, item.dosage, item.frequency,
+                item.duration, item.quantity, item.instructions,
+                medicine.medicine_name
+         FROM prescriptions prescription
+         LEFT JOIN prescription_items item
+            ON item.prescription_id = prescription.prescription_id
+         LEFT JOIN medicines medicine ON medicine.medicine_id = item.medicine_id
+         WHERE prescription.visit_id = :visit_id
+         ORDER BY prescription.created_at, prescription.prescription_id,
+                  item.prescription_item_id'
+    );
+    $prescriptionsStatement->execute(['visit_id' => $visitId]);
+    $prescriptions = [];
+    foreach ($prescriptionsStatement->fetchAll() as $row) {
+        $prescriptionId = (int) $row['prescription_id'];
+        if (!isset($prescriptions[$prescriptionId])) {
+            $prescriptions[$prescriptionId] = [
+                'prescription_id' => $prescriptionId,
+                'consultation_id' => $row['consultation_id'] === null
+                    ? null
+                    : (int) $row['consultation_id'],
+                'status' => $row['status'],
+                'created_at' => $row['created_at'],
+                'items' => [],
+            ];
+        }
+        if ($row['prescription_item_id'] !== null) {
+            $prescriptions[$prescriptionId]['items'][] = [
+                'medicine_name' => $row['medicine_name'],
+                'dosage' => $row['dosage'],
+                'frequency' => $row['frequency'],
+                'duration' => $row['duration'],
+                'quantity' => $row['quantity'],
+                'instructions' => $row['instructions'],
+            ];
+        }
+    }
+
     return [
         'referral' => [
             'specialist_referral_id' => (int) $referral['specialist_referral_id'],
             'status' => $referral['status'],
+            'accepted_at' => $referral['accepted_at'],
             'reason' => $referral['reason'],
             'clinical_summary' => $referral['clinical_summary'],
         ],
         'patient' => [
             'patient_id' => (int) $referral['patient_id'],
             'patient_number' => $referral['patient_number'],
+            'date_of_birth' => $referral['date_of_birth'],
+            'gender' => $referral['gender'],
             'name' => trim(
                 (string) $referral['first_name'] . ' ' . (string) $referral['last_name']
             ),
@@ -174,27 +237,78 @@ function specialistReferralDetails(PDO $database, array $referral): array
         'tests' => $testsStatement->fetchAll(),
         'consultations' => $consultations,
         'diagnoses' => $diagnosesStatement->fetchAll(),
+        'prescriptions' => array_values($prescriptions),
+        'therapy_referrals' => $therapyStatement->fetchAll(),
+        'outside_referrals' => $outsideReferralsStatement->fetchAll(),
     ];
 }
 
-function handleSpecialistReferralsGet(): void
+function specialistReferralStatusSql(string $status): string
+{
+    $filters = [
+        'active' => "referral.status IN ('pending', 'accepted')",
+        'pending' => "referral.status = 'pending'",
+        'accepted' => "referral.status = 'accepted'",
+        'history' => "referral.status IN ('completed', 'cancelled')",
+        'completed' => "referral.status = 'completed'",
+        'cancelled' => "referral.status = 'cancelled'",
+        'all' => '1 = 1',
+    ];
+    if (!isset($filters[$status])) {
+        jsonError('Choose a valid referral status filter.', [
+            'status' => 'Use active, pending, accepted, history, completed, cancelled, or all.',
+        ], 422);
+    }
+
+    return $filters[$status];
+}
+
+function specialistActiveMedicines(PDO $database): array
+{
+    $statement = $database->query(
+        'SELECT medicine_id, medicine_name, unit_price, is_demo
+         FROM medicines
+         WHERE is_active = 1
+         ORDER BY medicine_name'
+    );
+
+    return array_map(static function (array $medicine): array {
+        return [
+            'medicine_id' => (int) $medicine['medicine_id'],
+            'medicine_name' => $medicine['medicine_name'],
+            'unit_price' => (string) $medicine['unit_price'],
+            'is_demo' => (bool) $medicine['is_demo'],
+        ];
+    }, $statement->fetchAll());
+}
+
+function specialistReferralAssignmentSql(array $user, array &$parameters): string
+{
+    if ($user['role_name'] === 'system_administrator') {
+        return '';
+    }
+
+    $parameters['specialist_user_id'] = (int) $user['user_id'];
+    return ' AND referral.specialist_user_id = :specialist_user_id';
+}
+
+function handleSpecialistReferralsGet(string $status = 'active'): void
 {
     $database = getDatabaseConnection();
     $user = requireSpecialistAccess($database);
 
-    $assignment = '';
     $parameters = [];
-    if ($user['role_name'] !== 'system_administrator') {
-        $assignment = ' AND referral.specialist_user_id = :specialist_user_id';
-        $parameters['specialist_user_id'] = (int) $user['user_id'];
-    }
+    $assignment = specialistReferralAssignmentSql($user, $parameters);
+    $statusFilter = specialistReferralStatusSql($status);
 
     $statement = $database->prepare(
         'SELECT referral.specialist_referral_id, referral.visit_id,
                 referral.source_consultation_id, referral.specialist_user_id,
                 referral.reason, referral.clinical_summary, referral.status,
-                referral.created_at, visit.patient_id, visit.status AS visit_status,
+                referral.accepted_at, referral.created_at,
+                visit.patient_id, visit.status AS visit_status,
                 patient.patient_number, patient.first_name, patient.last_name,
+                patient.date_of_birth, patient.gender,
                 specialist.display_name AS specialist_name,
                 role.role_name AS specialist_role
          FROM specialist_referrals referral
@@ -202,10 +316,8 @@ function handleSpecialistReferralsGet(): void
          INNER JOIN patients patient ON patient.patient_id = visit.patient_id
          INNER JOIN users specialist ON specialist.user_id = referral.specialist_user_id
          INNER JOIN roles role ON role.role_id = specialist.role_id
-         WHERE referral.status IN (\'pending\', \'accepted\')'
-            . $assignment .
-        ' ORDER BY referral.created_at, referral.specialist_referral_id
-          LIMIT 200'
+         WHERE ' . $statusFilter . $assignment .
+        ' ORDER BY referral.created_at DESC, referral.specialist_referral_id DESC'
     );
     $statement->execute($parameters);
     $referrals = [];
@@ -216,9 +328,12 @@ function handleSpecialistReferralsGet(): void
             'specialist_user_id' => (int) $row['specialist_user_id'],
             'specialist_name' => $row['specialist_name'],
             'specialist_role' => $row['specialist_role'],
+            'accepted_at' => $row['accepted_at'],
             'created_at' => $row['created_at'],
             'patient_id' => (int) $row['patient_id'],
             'patient_number' => $row['patient_number'],
+            'date_of_birth' => $row['date_of_birth'],
+            'gender' => $row['gender'],
             'patient_name' => trim(
                 (string) $row['first_name'] . ' ' . (string) $row['last_name']
             ),
@@ -234,25 +349,98 @@ function handleSpecialistReferralsGet(): void
         );
     }
 
-    $medicinesStatement = $database->query(
-        'SELECT medicine_id, medicine_name, unit_price, is_demo
-         FROM medicines
-         WHERE is_active = 1
-         ORDER BY medicine_name'
+    $statsStatement = $database->prepare(
+        'SELECT referral.status, COUNT(*) AS referral_count
+         FROM specialist_referrals referral
+         WHERE 1 = 1' . $assignment . '
+         GROUP BY referral.status'
     );
-    $medicines = array_map(static function (array $medicine): array {
-        return [
-            'medicine_id' => (int) $medicine['medicine_id'],
-            'medicine_name' => $medicine['medicine_name'],
-            'unit_price' => (string) $medicine['unit_price'],
-            'is_demo' => (bool) $medicine['is_demo'],
-        ];
-    }, $medicinesStatement->fetchAll());
+    $statsStatement->execute($parameters);
+    $stats = [
+        'pending' => 0,
+        'accepted' => 0,
+        'completed' => 0,
+        'cancelled' => 0,
+    ];
+    foreach ($statsStatement->fetchAll() as $row) {
+        $stats[$row['status']] = (int) $row['referral_count'];
+    }
 
     jsonSuccess('Assigned specialist referrals loaded.', [
         'referrals' => $referrals,
         'count' => count($referrals),
-        'medicines' => $medicines,
+        'stats' => $stats,
+        'medicines' => specialistActiveMedicines($database),
+        'specialist_user_id' => (int) $user['user_id'],
+        'role_name' => $user['role_name'],
+    ]);
+}
+
+function handleSpecialistReferralGet(string $referralId): void
+{
+    if (!ctype_digit($referralId) || (int) $referralId < 1) {
+        jsonError('A valid specialist referral ID is required.', [], 422);
+    }
+
+    $database = getDatabaseConnection();
+    $user = requireSpecialistAccess($database);
+    $parameters = ['referral_id' => (int) $referralId];
+    $assignment = '';
+    if ($user['role_name'] !== 'system_administrator') {
+        $assignment = ' AND referral.specialist_user_id = :specialist_user_id';
+        $parameters['specialist_user_id'] = (int) $user['user_id'];
+    }
+
+    $statement = $database->prepare(
+        'SELECT referral.specialist_referral_id, referral.visit_id,
+                referral.source_consultation_id, referral.specialist_user_id,
+                referral.reason, referral.clinical_summary, referral.status,
+                referral.accepted_at, referral.created_at,
+                visit.patient_id, visit.status AS visit_status,
+                patient.patient_number, patient.first_name, patient.last_name,
+                patient.date_of_birth, patient.gender,
+                specialist.display_name AS specialist_name,
+                role.role_name AS specialist_role
+         FROM specialist_referrals referral
+         INNER JOIN visits visit ON visit.visit_id = referral.visit_id
+         INNER JOIN patients patient ON patient.patient_id = visit.patient_id
+         INNER JOIN users specialist ON specialist.user_id = referral.specialist_user_id
+         INNER JOIN roles role ON role.role_id = specialist.role_id
+         WHERE referral.specialist_referral_id = :referral_id' . $assignment . '
+         LIMIT 1'
+    );
+    $statement->execute($parameters);
+    $row = $statement->fetch();
+    if ($row === false) {
+        jsonError('Specialist referral not found or not assigned to you.', [], 404);
+    }
+
+    specialistRecordAudit(
+        $database,
+        (int) $user['user_id'],
+        'specialist.referral.viewed',
+        (int) $row['patient_id'],
+        (int) $row['visit_id']
+    );
+    jsonSuccess('Specialist referral loaded.', [
+        'referral' => [
+            'specialist_referral_id' => (int) $row['specialist_referral_id'],
+            'visit_id' => (int) $row['visit_id'],
+            'specialist_user_id' => (int) $row['specialist_user_id'],
+            'specialist_name' => $row['specialist_name'],
+            'specialist_role' => $row['specialist_role'],
+            'accepted_at' => $row['accepted_at'],
+            'created_at' => $row['created_at'],
+            'patient_id' => (int) $row['patient_id'],
+            'patient_number' => $row['patient_number'],
+            'date_of_birth' => $row['date_of_birth'],
+            'gender' => $row['gender'],
+            'patient_name' => trim(
+                (string) $row['first_name'] . ' ' . (string) $row['last_name']
+            ),
+            'details' => specialistReferralDetails($database, $row),
+        ],
+        'medicines' => specialistActiveMedicines($database),
     ]);
 }
 
@@ -276,7 +464,7 @@ function handleSpecialistReferralAccept(string $referralId): void
 
         $update = $database->prepare(
             'UPDATE specialist_referrals
-             SET status = \'accepted\'
+             SET status = \'accepted\', accepted_at = CURRENT_TIMESTAMP
              WHERE specialist_referral_id = :referral_id AND status = \'pending\''
         );
         $update->execute(['referral_id' => (int) $referralId]);
@@ -284,6 +472,13 @@ function handleSpecialistReferralAccept(string $referralId): void
             $database->rollBack();
             jsonError('This referral is no longer pending.', [], 409);
         }
+        $acceptedAtStatement = $database->prepare(
+            'SELECT accepted_at
+             FROM specialist_referrals
+             WHERE specialist_referral_id = :referral_id'
+        );
+        $acceptedAtStatement->execute(['referral_id' => (int) $referralId]);
+        $acceptedAt = $acceptedAtStatement->fetchColumn();
         specialistRecordAudit(
             $database,
             (int) $user['user_id'],
@@ -303,6 +498,7 @@ function handleSpecialistReferralAccept(string $referralId): void
     jsonSuccess('Specialist referral accepted.', [
         'specialist_referral_id' => (int) $referralId,
         'status' => 'accepted',
+        'accepted_at' => $acceptedAt,
     ]);
 }
 

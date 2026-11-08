@@ -3,13 +3,26 @@
 (() => {
     const projectBase = document.body.dataset.basePath || '';
     const apiEntry = new URL(`${projectBase}/backend/index.php`, window.location.origin);
-    const state = { csrfToken: '', referrals: [], selectedId: null, medicines: [] };
+    const page = document.body.dataset.specialistPage || '';
+    const referralStatus = document.body.dataset.referralStatus || 'active';
+    const state = {
+        csrfToken: '',
+        referrals: [],
+        selectedId: null,
+        medicines: [],
+        stats: {},
+        userId: null,
+        role: '',
+    };
     const messageElement = document.querySelector('[data-specialist-message]');
 
     async function request(route, options = {}) {
         const headers = new Headers(options.headers || {});
         const url = new URL(apiEntry.href);
         url.searchParams.set('route', route);
+        if (route === '/api/specialists/referrals') {
+            url.searchParams.set('status', referralStatus);
+        }
         if (options.body && !headers.has('Content-Type')) {
             headers.set('Content-Type', 'application/json');
         }
@@ -72,6 +85,8 @@
     async function verifySession() {
         const data = await parseRequest('/api/auth/me');
         const role = data.user.role.name;
+        state.userId = data.user.user_id;
+        state.role = role;
         if (!['resident_specialist', 'locum_specialist', 'system_administrator'].includes(role)) {
             window.location.replace(`${projectBase}/frontend/dashboard.php`);
             return false;
@@ -111,32 +126,92 @@
         addText(list, 'p', text, 'specialist-empty');
     }
 
+    function includesPageReferral(referral) {
+        const status = referral.details.referral.status;
+        const details = referral.details;
+        const specialistConsultations = details.consultations.filter(
+            (consultation) => consultation.consultation_type === 'specialist'
+        );
+        switch (page) {
+            case 'consultations':
+                return specialistConsultations.length > 0;
+            case 'diagnoses':
+                return status === 'accepted'
+                    || specialistConsultations.some((consultation) => consultation.diagnosis_made);
+            case 'prescriptions':
+                return status === 'accepted' || details.prescriptions.some((prescription) =>
+                    specialistConsultations.some((consultation) =>
+                        Number(consultation.consultation_id) === Number(prescription.consultation_id)
+                    )
+                );
+            case 'outside-referrals':
+                return details.outside_referrals.length > 0;
+            case 'history':
+                return status === 'completed' || status === 'cancelled';
+            default:
+                return true;
+        }
+    }
+
     function renderReferralList() {
         const list = document.querySelector('[data-referral-list]');
         list.replaceChildren();
         document.querySelector('[data-referral-count]').textContent =
             `${state.referrals.length} referral${state.referrals.length === 1 ? '' : 's'}`;
         if (state.referrals.length === 0) {
-            showEmptyList('No pending or accepted referrals.');
+            const emptyMessages = {
+                pending: 'No referrals are awaiting acceptance.',
+                accepted: 'No referrals are currently accepted.',
+                consultations: 'No specialist consultations have been recorded for these referrals.',
+                diagnoses: 'No accepted or diagnosed specialist referrals are available.',
+                prescriptions: 'No specialist prescriptions or accepted referrals are available.',
+                'outside-referrals': 'No outside referrals have been issued.',
+                history: 'No completed or cancelled referrals are available.',
+            };
+            const activeFilterName = page === 'pending'
+                ? 'pending'
+                : page === 'accepted'
+                    ? 'accepted'
+                    : 'active';
+            const emptyMessage = state.role !== 'system_administrator'
+                && ['dashboard', 'referrals', 'pending', 'accepted'].includes(page)
+                ? `No ${activeFilterName} referrals are assigned to specialist user ID ${state.userId}. If a referral is missing, confirm General Doctor selected this account.`
+                : emptyMessages[page] || 'No assigned referrals are available.';
+            showEmptyList(emptyMessage);
             return;
         }
         state.referrals.forEach((referral) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'specialist-referral-card';
-            button.classList.toggle('selected', referral.specialist_referral_id === state.selectedId);
-            button.addEventListener('click', () => selectReferral(referral.specialist_referral_id));
+            const card = document.createElement('article');
+            card.className = 'specialist-referral-card';
+            card.classList.toggle('selected', referral.specialist_referral_id === state.selectedId);
             const patient = addText(
-                button,
+                card,
                 'strong',
                 referral.patient_name || 'Temporary patient',
                 'specialist-card-patient'
             );
             patient.title = referral.patient_number || '';
-            addText(button, 'span', `Visit #${referral.visit_id} · ${pretty(referral.details.referral.status)}`);
-            addText(button, 'span', referral.details.referral.reason, 'specialist-card-reason');
-            addText(button, 'small', formattedDate(referral.created_at));
-            list.appendChild(button);
+            addText(card, 'span', `Visit #${referral.visit_id} · ${pretty(referral.details.referral.status)}`);
+            addText(card, 'span', referral.details.referral.reason, 'specialist-card-reason');
+            addText(card, 'small', `Referred ${formattedDate(referral.created_at)}`);
+            if (referral.accepted_at) {
+                addText(card, 'small', `Accepted ${formattedDate(referral.accepted_at)}`);
+            }
+            const actions = document.createElement('div');
+            actions.className = 'specialist-card-actions';
+            const select = document.createElement('button');
+            select.type = 'button';
+            select.className = 'button button-outline button-small';
+            select.textContent = 'Review record';
+            select.addEventListener('click', () => selectReferral(referral.specialist_referral_id));
+            actions.appendChild(select);
+            const link = document.createElement('a');
+            link.className = 'text-link';
+            link.href = `referral-details.php?referral_id=${encodeURIComponent(referral.specialist_referral_id)}`;
+            link.textContent = 'Open details';
+            actions.appendChild(link);
+            card.appendChild(actions);
+            list.appendChild(card);
         });
     }
 
@@ -161,6 +236,35 @@
         container.appendChild(section);
     }
 
+    function addOutsideReferralSection(container, referrals) {
+        const section = document.createElement('section');
+        section.className = 'specialist-record-section';
+        addText(section, 'h3', 'Outside referrals');
+        if (!referrals || referrals.length === 0) {
+            addText(section, 'p', 'No record available.', 'specialist-record-empty');
+        } else {
+            referrals.forEach((referral) => {
+                const card = document.createElement('article');
+                card.className = 'specialist-history-card';
+                addText(card, 'strong', 'Receiving facility');
+                addText(card, 'p', referral.provider_name);
+                addText(card, 'strong', 'Status');
+                addText(card, 'p', referral.status);
+                addText(card, 'strong', 'Clinical summary');
+                addText(card, 'p', referral.clinical_summary);
+                addText(card, 'strong', 'Issued');
+                addText(card, 'p', formattedDate(referral.created_at));
+                const link = document.createElement('a');
+                link.className = 'text-link';
+                link.href = `outside-referral.php?outside_referral_id=${encodeURIComponent(referral.outside_referral_id)}`;
+                link.textContent = 'Open printable referral';
+                card.appendChild(link);
+                section.appendChild(card);
+            });
+        }
+        container.appendChild(section);
+    }
+
     function renderRecord(referral) {
         const panel = document.querySelector('[data-record-panel]');
         const details = referral.details;
@@ -174,11 +278,33 @@
 
         const content = document.querySelector('[data-record]');
         content.replaceChildren();
+        const patientSection = document.createElement('section');
+        patientSection.className = 'specialist-record-section';
+        addText(patientSection, 'h3', 'Patient and visit');
+        addText(patientSection, 'strong', 'Patient');
+        addText(patientSection, 'p', referral.patient_name || 'Temporary patient');
+        addText(patientSection, 'strong', 'Patient number');
+        addText(patientSection, 'p', referral.patient_number);
+        addText(patientSection, 'strong', 'Date of birth');
+        addText(patientSection, 'p', details.patient.date_of_birth);
+        addText(patientSection, 'strong', 'Gender');
+        addText(patientSection, 'p', details.patient.gender);
+        addText(patientSection, 'strong', 'Visit ID');
+        addText(patientSection, 'p', referral.visit_id);
+        addText(patientSection, 'strong', 'Visit status');
+        addText(patientSection, 'p', details.visit.status);
+        content.appendChild(patientSection);
         const reasonSection = document.createElement('section');
         reasonSection.className = 'specialist-record-section';
         addText(reasonSection, 'h3', 'Referral');
+        addText(reasonSection, 'strong', 'Referred by');
+        addText(reasonSection, 'p', details.referring_consultation?.clinician_name || 'General doctor');
         addText(reasonSection, 'strong', 'Reason');
         addText(reasonSection, 'p', details.referral.reason);
+        if (details.referral.accepted_at) {
+            addText(reasonSection, 'strong', 'Accepted');
+            addText(reasonSection, 'p', formattedDate(details.referral.accepted_at));
+        }
         if (details.referral.clinical_summary) {
             addText(reasonSection, 'strong', 'Referring clinical summary');
             addText(reasonSection, 'p', details.referral.clinical_summary);
@@ -189,10 +315,22 @@
             : []);
         addRecordSection(content, 'Nursing assessments', details.nursing_assessments);
         addRecordSection(content, 'Test orders and results', details.tests);
-        addRecordSection(content, 'Doctor consultations and diagnoses', [
+        addRecordSection(content, 'Consultations', [
             ...details.consultations,
-            ...details.diagnoses,
         ]);
+        addRecordSection(content, 'Diagnoses', details.diagnoses);
+        addRecordSection(content, 'Therapy referrals', details.therapy_referrals);
+        addOutsideReferralSection(content, details.outside_referrals);
+        details.prescriptions.forEach((prescription) => {
+            const entry = {
+                prescription_id: prescription.prescription_id,
+                consultation_id: prescription.consultation_id,
+                status: prescription.status,
+                created_at: prescription.created_at,
+            };
+            addRecordSection(content, 'Prescription', [entry]);
+            addRecordSection(content, 'Prescription items', prescription.items);
+        });
         panel.hidden = false;
         const isPending = details.referral.status === 'pending';
         document.querySelector('[data-accept-row]').hidden = !isPending;
@@ -230,7 +368,12 @@
         showEmptyList('Loading assigned referrals…');
         try {
             const data = await parseRequest('/api/specialists/referrals');
-            state.referrals = data.referrals;
+            state.stats = data.stats || {};
+            Object.entries(state.stats).forEach(([key, value]) => {
+                const element = document.querySelector(`[data-stat="${key}"]`);
+                if (element) element.textContent = String(value);
+            });
+            state.referrals = data.referrals.filter(includesPageReferral);
             populateMedicines(data.medicines);
             renderReferralList();
             if (preferredId && state.referrals.some(
@@ -248,6 +391,36 @@
         }
     }
 
+    async function loadReferralDetails() {
+        const referralId = new URLSearchParams(window.location.search).get('referral_id');
+        if (!referralId || !/^[1-9]\d*$/.test(referralId)) {
+            showEmptyList('A valid referral ID is required.');
+            showMessage('Open referral details from an assigned referral list.');
+            return;
+        }
+        try {
+            const data = await parseRequest(
+                `/api/specialists/referrals/${encodeURIComponent(referralId)}`
+            );
+            state.referrals = [data.referral];
+            state.selectedId = data.referral.specialist_referral_id;
+            populateMedicines(data.medicines);
+            renderReferralList();
+            selectReferral(state.selectedId);
+        } catch (error) {
+            showEmptyList('Unable to load this assigned referral.');
+            showMessage(error.message);
+        }
+    }
+
+    async function refreshReferrals(preferredId = state.selectedId) {
+        if (page === 'referral-details') {
+            await loadReferralDetails();
+            return;
+        }
+        await loadReferrals(preferredId);
+    }
+
     async function acceptReferral() {
         const referralId = state.selectedId;
         if (!referralId || !window.confirm('Accept this assigned specialist referral?')) return;
@@ -259,7 +432,7 @@
                 body: JSON.stringify({}),
             });
             showMessage('Referral accepted. Review the record and submit the specialist outcome.', 'success');
-            await loadReferrals(referralId);
+            await refreshReferrals(referralId);
         } catch (error) {
             showMessage(error.message);
         } finally {
@@ -270,10 +443,18 @@
     function updateOutcomeFields() {
         const form = document.querySelector('[data-outcome-form]');
         const diagnosed = form.elements.outcome.value === 'diagnosed';
+        const therapyEnabled = diagnosed && form.elements.refer_for_therapy.checked;
+        const prescriptionEnabled = diagnosed && form.elements.create_prescription.checked;
         document.querySelector('[data-diagnosed-fields]').hidden = !diagnosed;
         document.querySelector('[data-outside-fields]').hidden = diagnosed;
         const diagnosisField = form.elements.diagnosis_description;
         diagnosisField.required = diagnosed;
+        document.querySelector('[data-therapy-fields]').hidden = !therapyEnabled;
+        form.elements.therapy_type.required = therapyEnabled;
+        form.elements.therapy_reason.required = therapyEnabled;
+        document.querySelector('[data-prescription-fields]').hidden = !prescriptionEnabled;
+        form.elements.medicine_id.required = prescriptionEnabled;
+        form.elements.quantity.required = prescriptionEnabled;
         form.elements.provider_name.required = !diagnosed;
         form.elements.clinical_summary.required = !diagnosed;
         form.elements.outside_tests_amount.required = !diagnosed;
@@ -344,7 +525,7 @@
             }
             form.reset();
             updateOutcomeFields();
-            await loadReferrals(null);
+            await refreshReferrals(null);
         } catch (error) {
             showMessage(error.message);
         } finally {
@@ -387,7 +568,7 @@
                 showMessage(error.message);
             }
         });
-        document.querySelector('[data-refresh]')?.addEventListener('click', () => loadReferrals());
+        document.querySelector('[data-refresh]')?.addEventListener('click', () => refreshReferrals());
         document.querySelector('[data-accept]')?.addEventListener('click', acceptReferral);
         document.querySelector('[data-outcome-form]')?.addEventListener('submit', submitOutcome);
         document.querySelector('[data-outcome-form]')?.elements.outcome.addEventListener(
@@ -395,12 +576,12 @@
             updateOutcomeFields
         );
         document.querySelector('[data-outcome-form]')?.elements.refer_for_therapy
-            .addEventListener('change', (event) => {
-                document.querySelector('[data-therapy-fields]').hidden = !event.currentTarget.checked;
+            .addEventListener('change', () => {
+                updateOutcomeFields();
             });
         document.querySelector('[data-outcome-form]')?.elements.create_prescription
-            .addEventListener('change', (event) => {
-                document.querySelector('[data-prescription-fields]').hidden = !event.currentTarget.checked;
+            .addEventListener('change', () => {
+                updateOutcomeFields();
             });
         document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
         try {
@@ -410,7 +591,11 @@
                 return;
             }
             updateOutcomeFields();
-            await loadReferrals(null);
+            if (page === 'referral-details') {
+                await loadReferralDetails();
+            } else {
+                await loadReferrals(null);
+            }
         } catch (error) {
             showMessage(error.message);
         }

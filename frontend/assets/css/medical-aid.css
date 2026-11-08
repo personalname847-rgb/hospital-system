@@ -1,0 +1,71 @@
+.medical-aid-content { display: grid; min-width: 0; gap: 20px; }
+.medical-aid-welcome { align-items: flex-end; margin-bottom: 0; }
+.medical-aid-welcome h1 { margin: 0 0 8px; font-size: clamp(26px, 3vw, 34px); letter-spacing: -1px; }
+.medical-aid-badge { flex: 0 0 auto; border: 1px solid #dfe8ec; border-radius: 999px; padding: 8px 13px; background: #fff; color: #47606b; font-size: 10px; font-weight: 800; letter-spacing: .07em; }
+.medical-aid-panel { min-width: 0; }
+.medical-aid-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.medical-aid-stat { min-width: 0; min-height: 120px; }
+.medical-aid-stat strong { overflow-wrap: anywhere; }
+.medical-aid-table-wrap { width: 100%; overflow-x: auto; }
+.medical-aid-table { min-width: 760px; }
+.medical-aid-table td { vertical-align: middle; white-space: normal; }
+.medical-aid-table td:nth-child(2), .medical-aid-table td:nth-child(4) { max-width: 310px; overflow-wrap: anywhere; }
+.medical-aid-status { display: inline-flex; align-items: center; border-radius: 999px; padding: 6px 9px; background: #eef4f5; color: #4a636a; font-size: 10px; font-weight: 700; text-transform: capitalize; }
+.medical-aid-link { border: 0; padding: 0; background: none; color: #167c74; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; text-decoration: none; }
+.medical-aid-link:hover { text-decoration: underline; }
+.medical-aid-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 14px; padding: 19px 20px; }
+.medical-aid-field { display: grid; min-width: 0; gap: 6px; color: #536a71; font-size: 11px; font-weight: 700; }
+.medical-aid-field input, .medical-aid-field select, .medical-aid-field textarea, .medical-aid-search { width: 100%; min-width: 0; min-height: 39px; border: 1px solid #dbe5e6; border-radius: 7px; padding: 8px 10px; background: #fff; color: #30494f; font: inherit; font-size: 12px; font-weight: 400; }
+.medical-aid-field textarea { resize: vertical; line-height: 1.5; }
+.medical-aid-field input:focus, .medical-aid-field select:focus, .medical-aid-field textarea:focus, .medical-aid-search:focus { border-color: #3b9c92; outline: 0; box-shadow: 0 0 0 3px rgb(28 139 129 / 11%); }
+.medical-aid-field small { color: #819095; font-size: 10px; font-weight: 400; line-height: 1.45; }
+.medical-aid-form > .button { justify-self: start; min-height: 39px; padding: 0 14px; font-size: 11px; }
+.medical-aid-wide { grid-column: 1 / -1; }
+.medical-aid-note, .medical-aid-hint { margin: 0; color: #7d8e92; font-size: 10px; line-height: 1.6; }
+.medical-aid-heading-row { align-items: flex-end; }
+.medical-aid-search { max-width: 290px; }
+.medical-aid-details-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 22px; margin: 0; padding: 20px; }
+.medical-aid-details-grid div { min-width: 0; }
+.medical-aid-details-grid dt { margin-bottom: 5px; color: #7c8d92; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.medical-aid-details-grid dd { margin: 0; color: #30494f; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.medical-aid-history-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 14px; border-bottom: 1px solid #edf1f2; padding: 14px 18px; }
+.medical-aid-history-card p { margin: 0; color: #64787d; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.medical-aid-empty { padding: 18px 20px; color: #819095; font-size: 12px; }
+.medical-aid-edit-form { border-top: 1px solid #e8eef0; }
+.medical-aid-inline-form { display: grid; min-width: 250px; gap: 5px; }
+.medical-aid-inline-form input, .medical-aid-inline-form select { min-width: 145px; min-height: 30px; border: 1px solid #dbe5e6; border-radius: 5px; padding: 5px 7px; font: inherit; font-size: 10px; }
+.medical-aid-inline-form .button { justify-self: start; }
+.medical-aid-claim-summary { padding: 19px 20px; }
+.medical-aid-claim-summary h2 { margin: 0 0 9px; color: #294850; font-size: 17px; }
+.medical-aid-claim-summary p { margin: 5px 0; color: #617680; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.medical-aid-action-area { border-top: 1px solid #e8eef0; }
+.medical-aid-claim-items { display: grid; grid-column: 1 / -1; gap: 8px; }
+.medical-aid-claim-item { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(100px, 150px); align-items: center; gap: 9px; border: 1px solid #e8eef0; border-radius: 7px; padding: 10px; color: #536a71; font-size: 11px; }
+.medical-aid-claim-item input[type="number"] { width: 100%; min-height: 34px; border: 1px solid #dbe5e6; border-radius: 5px; padding: 5px 7px; font: inherit; }
+.medical-aid-dialog { width: min(760px, calc(100vw - 28px)); max-height: 88vh; overflow-y: auto; border: 1px solid #dce5e7; border-radius: 12px; padding: 22px; box-shadow: 0 15px 50px rgb(18 47 53 / 20%); }
+.medical-aid-dialog::backdrop { background: rgb(17 39 44 / 50%); }
+.medical-aid-dialog h2 { margin: 0 0 8px; color: #294850; font-size: 20px; }
+.medical-aid-dialog > div > p { color: #71848a; font-size: 11px; line-height: 1.5; }
+.medical-aid-dialog-close { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.medical-aid-error { color: #a63d43; font-size: 12px; }
+[data-manager-only][hidden] { display: none !important; }
+
+@media (max-width: 1000px) {
+    .medical-aid-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+    .medical-aid-welcome { align-items: flex-start; flex-direction: column; }
+    .medical-aid-form { grid-template-columns: 1fr; gap: 12px; padding: 15px; }
+    .medical-aid-wide { grid-column: auto; }
+    .medical-aid-heading-row { align-items: stretch; flex-direction: column; }
+    .medical-aid-search { max-width: none; }
+    .medical-aid-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 15px; }
+    .medical-aid-history-card { grid-template-columns: 1fr 1fr; }
+    .medical-aid-claim-item { grid-template-columns: auto minmax(0, 1fr); }
+    .medical-aid-claim-item input[type="number"] { grid-column: 2; }
+}
+
+@media (max-width: 520px) {
+    .medical-aid-stats, .medical-aid-details-grid, .medical-aid-history-card { grid-template-columns: 1fr; }
+}

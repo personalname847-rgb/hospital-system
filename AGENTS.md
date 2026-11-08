@@ -95,10 +95,11 @@ Required because the course requirements say so (FR-43, FR-44) or because it is 
 - **PDO prepared statements** for all queries (no string-concatenated SQL).
 - **Basic server-side checks:** required fields present, IDs numeric, enums valid (e.g. test type in the 7 allowed). Keep it simple.
 - **Basic audit trail:** a single `audit_log` table (user, action, patient/visit, timestamp). Insert a row on patient record views and changes. Simple helper function, no framework.
+- **Account creation:** public signup is disabled; only system administrators create staff accounts.
 - **Do not show raw SQL errors or stack traces** in API responses; return a generic message.
 - **Fictional sample data only.** No real patients, ever.
 
-**Explicitly out of scope** (do not implement, do not nag about): CSRF tokens, rate limiting, lockouts, HTTPS, cookie hardening beyond PHP defaults, input sanitisation libraries, file-upload validation (avoid uploads entirely), encryption at rest, penetration-style hardening. If something is skipped, a one-line "not implemented (school project)" note in docs is enough.
+**Explicitly out of scope** (do not implement, do not nag about): additional CSRF protections beyond the existing authentication token, rate limiting, lockouts, HTTPS, cookie hardening beyond PHP defaults, input sanitisation libraries, file-upload validation (avoid uploads entirely), encryption at rest, penetration-style hardening. If something is skipped, a one-line "not implemented (school project)" note in docs is enough.
 
 ## 6. Architecture and folders
 

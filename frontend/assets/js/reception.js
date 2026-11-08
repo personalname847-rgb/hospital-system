@@ -312,6 +312,9 @@
             const visits = document.querySelector('[data-patient-visits]');
             const patientName = [patient.first_name, patient.last_name].filter(Boolean).join(' ')
                 || 'Unknown patient';
+            const medicalAidLink = document.querySelector('[data-medical-aid-link]');
+            medicalAidLink.href = `../medical-aid/members.php?patient_id=${encodeURIComponent(patient.patient_id)}`;
+            medicalAidLink.hidden = Boolean(patient.is_temporary);
             summary.textContent = `${patient.is_temporary ? 'Temporary record · ' : ''}${patientName} · ${patient.patient_number}`;
             document.querySelector('[data-complete-record]').hidden = !patient.is_temporary;
             fields.replaceChildren();

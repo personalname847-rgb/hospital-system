@@ -6,6 +6,8 @@
     <meta name="theme-color" content="#f5f8fa">
     <title>Dashboard | Hospital Patient Processing</title>
     <link rel="stylesheet" href="assets/css/auth.css">
+    <link rel="stylesheet" href="assets/css/layout.css">
+    <script src="assets/js/layout.js" defer></script>
     <script src="assets/js/auth.js" defer></script>
 </head>
 <body class="dashboard-page" data-page="dashboard">
@@ -27,6 +29,7 @@
                 <a class="side-link" href="radiology/index.php" hidden data-module-link data-roles="radiographer,system_administrator"><span aria-hidden="true">＋</span> Radiology</a>
                 <a class="side-link" href="cardiac/index.php" hidden data-module-link data-roles="cardiac_technician,system_administrator"><span aria-hidden="true">＋</span> Cardiac</a>
                 <a class="side-link" href="billing/index.php" hidden data-module-link data-roles="cashier,system_administrator"><span aria-hidden="true">$</span> Cashier / Billing</a>
+                <a class="side-link medical-aid-only" href="medical-aid/index.php" hidden><span aria-hidden="true">＋</span> Medical aid</a>
                 <a class="side-link" href="specialists/index.php" hidden data-module-link data-roles="resident_specialist,locum_specialist,system_administrator"><span aria-hidden="true">＋</span> Specialists</a>
                 <a class="side-link" href="therapy/index.php" hidden data-module-link data-roles="therapist,system_administrator"><span aria-hidden="true">＋</span> Therapy</a>
                 <a class="side-link admin-only" href="../auth/signup.php" hidden><span aria-hidden="true">＋</span> Staff accounts</a>

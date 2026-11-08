@@ -6,8 +6,10 @@ It uses the shared `fee_catalog`, `bills`, `bill_items`, `payments`, and
 
 Ticket amounts are read from the active `TICKET_DEMO` fee entry; the fee is a
 sample/demo value, not a real hospital tariff. Cash payments are recorded as
-approved. Card and medical-aid payments are simulated approvals and are labelled
-as simulated in the interface and receipt.
+approved. Card payments are simulated and labelled as such. Medical-aid
+payments cannot be recorded at the ticket counter; they are posted to an
+invoice only after an actual insurer remittance is entered and reconciled in
+the Medical Aid module.
 
 ## Status transition
 
@@ -30,7 +32,7 @@ server-calculated from `fee_catalog`; clients cannot supply the charge amount.
 | Method | Route | Request | Result |
 |---|---|---|---|
 | GET | `/api/billing/queue` | Optional `search` query (patient number, name, or visit ID) | Eligible visits and current ticket fee |
-| POST | `/api/billing/visits/{visit_id}/ticket-payment` | `{"payment_method":"cash"}`; also accepts `card` or `medical_aid` | Payment, receipt number, bill state, and visit state |
+| POST | `/api/billing/visits/{visit_id}/ticket-payment` | `{"payment_method":"cash"}`; also accepts `card` (simulated) | Payment, receipt number, bill state, and visit state |
 | GET | `/api/billing/payments/{payment_id}/receipt` | None | Approved payment, bill, visit, patient, and bill items |
 
 With XAMPP, the endpoints are called using the existing entry point and `route`
@@ -96,8 +98,9 @@ ineligible or already-paid visits return 409; missing visits or receipts return
 5. Verify the response is HTTP 201, the bill is `partially_paid`, and the visit
    is `awaiting_nurse`. Fetch the receipt with
    `/backend/index.php?route=/api/billing/payments/{payment_id}/receipt`.
-6. Repeat with `card` or `medical_aid` on separate eligible visits and confirm
-   `is_simulated: true`. Try an invalid method, a completed/paid visit, an
+6. Repeat with `card` on a separate eligible visit and confirm
+   `is_simulated: true`. Verify `medical_aid` is rejected at this endpoint and
+   use Medical Aid reconciliation only for actual remittances. Try an invalid method, a completed/paid visit, an
    emergency visit, and a medication-only visit; they must not be charged.
 
 The project is an academic prototype; payment-provider integrations are not

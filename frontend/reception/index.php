@@ -25,6 +25,8 @@ $roleLabel = str_replace('_', ' ', (string) $staff['role_name']);
     <link rel="stylesheet" href="../assets/css/auth.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/reception.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/reception.js" defer></script>
 </head>
 <body class="dashboard-page admin-page reception-page" data-base-path="<?= $escape($basePath) ?>">
@@ -39,6 +41,7 @@ $roleLabel = str_replace('_', ' ', (string) $staff['role_name']);
                 <a class="side-link active" href="index.php"><span aria-hidden="true">⌂</span> Reception desk</a>
                 <a class="side-link" href="#patient-search"><span aria-hidden="true">⌕</span> Find a patient</a>
                 <a class="side-link" href="#patient-registration"><span aria-hidden="true">＋</span> Register patient</a>
+                <a class="side-link" href="../medical-aid/members.php"><span aria-hidden="true">＋</span> Medical aid details</a>
             </nav>
             <div class="sidebar-bottom">
                 <div class="sidebar-help">
@@ -268,6 +271,7 @@ $roleLabel = str_replace('_', ' ', (string) $staff['role_name']);
                             <p data-patient-details-summary></p>
                         </div>
                     <div class="patient-detail-actions">
+                        <a class="button button-outline" data-medical-aid-link href="../medical-aid/members.php">Medical aid</a>
                         <button class="button button-primary" type="button" data-complete-record hidden>Complete details</button>
                         <button class="button button-outline" type="button" data-close-details>Close</button>
                     </div>

@@ -2,16 +2,20 @@
 .specialist-welcome { align-items: flex-end; margin-bottom: 0; }
 .specialist-welcome h1 { margin: 0 0 8px; font-size: clamp(26px, 3vw, 34px); letter-spacing: -1px; }
 .specialist-count { border: 1px solid #dfe8ec; border-radius: 999px; padding: 8px 13px; background: #fff; color: #47606b; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.specialist-stat-grid { margin: 0; }
+.specialist-stat-grid .stat-card { min-height: 122px; }
 .specialist-layout { display: grid; grid-template-columns: minmax(240px, .75fr) minmax(0, 1.65fr); align-items: start; gap: 18px; }
 .specialist-queue-panel, .specialist-record-panel, .specialist-outcome-panel { min-width: 0; }
 .specialist-queue { display: grid; max-height: 75vh; overflow-y: auto; }
-.specialist-referral-card { display: grid; gap: 6px; width: 100%; border: 0; border-bottom: 1px solid #edf1f2; padding: 14px 17px; background: #fff; color: #4a6269; text-align: left; cursor: pointer; }
+.specialist-referral-card { display: grid; gap: 6px; border-bottom: 1px solid #edf1f2; padding: 14px 17px; background: #fff; color: #4a6269; }
 .specialist-referral-card:hover, .specialist-referral-card.selected { background: #f0f8f6; }
 .specialist-referral-card.selected { box-shadow: inset 3px 0 #168078; }
 .specialist-card-patient { color: #294850; font-size: 13px; }
 .specialist-referral-card > span { font-size: 11px; text-transform: capitalize; }
 .specialist-card-reason { overflow: hidden; color: #657b82; text-overflow: ellipsis; white-space: nowrap; }
 .specialist-referral-card small { color: #8a999d; font-size: 10px; }
+.specialist-card-actions { display: flex; align-items: center; gap: 13px; margin-top: 5px; }
+.specialist-card-actions .button { min-height: 29px; padding: 0 9px; font-size: 10px; }
 .specialist-empty { padding: 24px 16px; color: #77898e; font-size: 12px; text-align: center; }
 .specialist-workspace { display: grid; min-width: 0; gap: 18px; }
 .specialist-status { display: inline-flex; align-items: center; border-radius: 999px; padding: 6px 10px; background: #fff4dc; color: #805a10; font-size: 10px; font-weight: 800; text-transform: capitalize; white-space: nowrap; }

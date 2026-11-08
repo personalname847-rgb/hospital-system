@@ -3,7 +3,7 @@
 -- All amounts and stock below are sample values for development only.
 -- Import this file in phpMyAdmin or run it with the MySQL command-line client.
 
-CREATE DATABASE IF NOT EXISTS hospital_system
+
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS patients (
     last_name VARCHAR(100) NULL,
     date_of_birth DATE NULL,
     gender ENUM('female', 'male', 'other', 'unknown') NOT NULL DEFAULT 'unknown',
-    phone VARCHAR(40) NULL,
+    phone VARCHAR(40) NULL,CREATE DATABASE IF NOT EXISTS hospital_system
     address VARCHAR(255) NULL,
     is_temporary TINYINT(1) NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

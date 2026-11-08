@@ -44,6 +44,8 @@ $escape = static function ($value): string {
     <title>Administration dashboard | Hospital Patient Processing</title>
     <link rel="stylesheet" href="../assets/css/auth.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/admin.js" defer></script>
 </head>
 <body class="dashboard-page admin-page" data-page="admin-dashboard">
@@ -65,6 +67,7 @@ $escape = static function ($value): string {
                 <a class="side-link" href="../radiology/index.php"><span aria-hidden="true">＋</span> Radiology</a>
                 <a class="side-link" href="../cardiac/index.php"><span aria-hidden="true">＋</span> Cardiac</a>
                 <a class="side-link" href="../billing/index.php"><span aria-hidden="true">$</span> Cashier / Billing</a>
+                <a class="side-link" href="../medical-aid/index.php"><span aria-hidden="true">＋</span> Medical Aid</a>
                 <a class="side-link" href="../specialists/index.php"><span aria-hidden="true">＋</span> Specialists</a>
                 <a class="side-link" href="../therapy/index.php"><span aria-hidden="true">＋</span> Therapy</a>
             </nav>
