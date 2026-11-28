@@ -65,6 +65,104 @@
     min-width: 0;
 }
 
+.connectivity-banner {
+    position: fixed;
+    z-index: 1000;
+    right: 16px;
+    bottom: 16px;
+    display: flex;
+    max-width: min(520px, calc(100vw - 32px));
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 10px 14px;
+    border: 1px solid #cfe2df;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(31 66 73 / 12%);
+    color: #315a5d;
+    font-size: 12px;
+}
+
+.connectivity-banner::before {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: #1b8c68;
+    content: "";
+}
+
+.connectivity-banner.is-offline::before {
+    background: #bb4d3e;
+}
+
+.connectivity-banner [data-pending-sync] {
+    font-weight: 700;
+}
+
+.offline-queue-panel {
+    position: fixed;
+    z-index: 999;
+    right: 16px;
+    bottom: 64px;
+    width: min(460px, calc(100vw - 32px));
+    max-height: min(65vh, 480px);
+    overflow: auto;
+    border: 1px solid #dce5e7;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(31 66 73 / 12%);
+    color: #24464b;
+    font-size: 13px;
+}
+
+.offline-queue-panel summary {
+    padding: 12px 14px;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.offline-queue-items {
+    display: grid;
+    gap: 10px;
+    padding: 0 14px 14px;
+}
+
+.offline-queue-item {
+    padding: 10px;
+    border: 1px solid #e3ebec;
+    border-radius: 8px;
+}
+
+.offline-queue-item p {
+    margin: 5px 0;
+    color: #61777a;
+    overflow-wrap: anywhere;
+}
+
+.offline-queue-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.offline-queue-actions button {
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 1px solid #c9d8da;
+    border-radius: 6px;
+    background: #fff;
+    color: #175c58;
+    cursor: pointer;
+    font: inherit;
+}
+
+.offline-queue-empty {
+    margin: 0;
+    color: #61777a;
+}
+
 .dashboard-page .specialist-queue,
 .dashboard-page .therapy-queue {
     max-height: none;

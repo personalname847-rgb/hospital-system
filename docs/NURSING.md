@@ -49,6 +49,15 @@ previous assessments on earlier visits remain available in the history.
 | POST | `/api/nursing/visits/{id}/decision` | Nurse, system administrator + CSRF | Record outcome and create approved test orders if selected |
 | POST | `/api/nursing/visits/{id}/minor-treatment` | Nurse, system administrator + CSRF | Record low-schedule treatment and add deferred charges to the visit bill |
 
+## Offline assessment drafts
+
+An already-open Nursing assessment page can queue the submitted assessment
+locally when the server is unreachable. Replays use a UUID `Idempotency-Key`;
+the API enforces the nurse role and prevents duplicate assessments. Import
+`database/migrations/20261110_offline_idempotency.sql` before using this
+feature. Nursing decisions and treatment are never queued. See
+[Offline mode](./OFFLINE_MODE.md) for limits and manual test steps.
+
 Decision routing:
 
 - `minor_illness`: records the decision, then waits for the minor-treatment

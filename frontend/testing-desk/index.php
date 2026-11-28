@@ -25,6 +25,8 @@ $initial = $initialMatch[0] ?? 'T';
     <link rel="stylesheet" href="../assets/css/testing.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
     <script src="../assets/js/layout.js" defer></script>
+    <script src="../assets/js/offline-queue.js" defer></script>
+    <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/testing.js" defer></script>
 </head>
 <body class="dashboard-page admin-page testing-page" data-base-path="<?= $escape($basePath) ?>" data-testing-scope="testing_desk">

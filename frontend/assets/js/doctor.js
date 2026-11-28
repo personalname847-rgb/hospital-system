@@ -2,7 +2,6 @@
 
 (() => {
     const projectBase = new URL('../../../', document.currentScript.src).pathname;
-    const apiEntry = new URL(`${projectBase}backend/index.php`, window.location.origin);
     const messageElement = document.querySelector('[data-doctor-message]');
     const queueBody = document.querySelector('[data-queue-rows]');
     const recordElement = document.querySelector('[data-doctor-record]');
@@ -15,34 +14,7 @@
     let searchTimer = null;
 
     async function request(route, options = {}) {
-        const headers = new Headers(options.headers || {});
-        const url = new URL(apiEntry.href);
-        url.searchParams.set('route', route);
-        if (options.query) {
-            Object.entries(options.query).forEach(([key, value]) => {
-                url.searchParams.set(key, value);
-            });
-        }
-        if (options.body && !headers.has('Content-Type')) {
-            headers.set('Content-Type', 'application/json');
-        }
-        if (csrfToken && options.method && options.method !== 'GET') {
-            headers.set('X-CSRF-Token', csrfToken);
-        }
-        const { query, ...fetchOptions } = options;
-        const response = await fetch(url.href, {
-            ...fetchOptions,
-            headers,
-            credentials: 'same-origin',
-            cache: 'no-store',
-        });
-        let payload;
-        try {
-            payload = await response.json();
-        } catch (error) {
-            throw new Error('The server returned an unreadable response.');
-        }
-        return { response, payload };
+        return window.CareBridgeApi.request(route, options, csrfToken);
     }
 
     function errorMessage(payload, fallback) {

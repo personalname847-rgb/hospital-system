@@ -2,7 +2,6 @@
 
 (() => {
     const projectBase = new URL('../../../', document.currentScript.src).pathname;
-    const apiEntry = new URL(`${projectBase}backend/index.php`, window.location.origin);
     const messageElement = document.querySelector('[data-reception-message]');
     let csrfToken = '';
     let organizations = [];
@@ -10,34 +9,7 @@
     let completionPatientId = null;
 
     async function request(route, options = {}) {
-        const headers = new Headers(options.headers || {});
-        const url = new URL(apiEntry.href);
-        url.searchParams.set('route', route);
-        if (options.query) {
-            Object.entries(options.query).forEach(([key, value]) => {
-                url.searchParams.set(key, value);
-            });
-        }
-        if (options.body && !headers.has('Content-Type')) {
-            headers.set('Content-Type', 'application/json');
-        }
-        if (csrfToken && options.method && options.method !== 'GET') {
-            headers.set('X-CSRF-Token', csrfToken);
-        }
-        const { query, ...fetchOptions } = options;
-        const response = await fetch(url.href, {
-            ...fetchOptions,
-            headers,
-            credentials: 'same-origin',
-            cache: 'no-store',
-        });
-        let payload;
-        try {
-            payload = await response.json();
-        } catch (error) {
-            throw new Error('The server returned an unreadable response.');
-        }
-        return { response, payload };
+        return window.CareBridgeApi.request(route, options, csrfToken);
     }
 
     function errorMessage(payload, fallback) {
@@ -383,6 +355,17 @@
             },
             'Could not register the patient.'
         );
+        if (data.queued) {
+            form.reset();
+            completionPatientId = null;
+            toggleTemporaryPatientFields();
+            button.textContent = 'Register patient';
+            showMessage(
+                'Registration draft saved on this device. It will sync when the hospital server reconnects.',
+                'success'
+            );
+            return null;
+        }
         form.reset();
         completionPatientId = null;
         toggleTemporaryPatientFields();
@@ -395,6 +378,22 @@
         );
         return data.patient;
     }
+
+    window.addEventListener('carebridge:queue-item-synced', async (event) => {
+        const { item, result } = event.detail || {};
+        if (!item || item.route !== '/api/reception/patients'
+            || !result || !result.data || !result.data.patient) return;
+        const patient = result.data.patient;
+        setSelectedPatient(patient);
+        await Promise.all([
+            loadDashboard(),
+            searchPatients(patient.patient_number),
+        ]);
+        showMessage(
+            `Offline registration synced. Patient number: ${patient.patient_number}`,
+            'success'
+        );
+    });
 
     async function completePatient(form, button) {
         const requestBody = registrationBody(form);

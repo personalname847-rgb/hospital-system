@@ -2,39 +2,10 @@
 
 (() => {
     const projectBase = new URL('../../../', document.currentScript.src).pathname;
-    const apiEntry = new URL(`${projectBase}backend/index.php`, window.location.origin);
     let csrfToken = '';
 
-    function apiUrl(route) {
-        const url = new URL(apiEntry.href);
-        url.searchParams.set('route', route);
-        return url.href;
-    }
-
     async function request(route, options = {}) {
-        const headers = new Headers(options.headers || {});
-        if (options.body && !headers.has('Content-Type')) {
-            headers.set('Content-Type', 'application/json');
-        }
-        if (csrfToken && options.method && options.method !== 'GET') {
-            headers.set('X-CSRF-Token', csrfToken);
-        }
-
-        const response = await fetch(apiUrl(route), {
-            ...options,
-            headers,
-            credentials: 'same-origin',
-            cache: 'no-store',
-        });
-
-        let payload;
-        try {
-            payload = await response.json();
-        } catch (error) {
-            throw new Error('The server returned an unreadable response. Please try again.');
-        }
-
-        return { response, payload };
+        return window.CareBridgeApi.request(route, options, csrfToken);
     }
 
     function showMessage(element, message, type = 'error') {

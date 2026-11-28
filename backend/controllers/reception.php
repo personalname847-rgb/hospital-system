@@ -220,6 +220,39 @@ function handleReceptionPatientGet(string $patientId): void
     ]);
 }
 
+function replayReceptionPatientIdempotencyRecord(
+    PDO $database,
+    array $record
+): void {
+    $patientStatement = $database->prepare(
+        'SELECT patient_id, patient_number, national_id, first_name, last_name,
+                date_of_birth, gender, phone, address, is_temporary
+         FROM patients
+         WHERE patient_id = :patient_id
+         LIMIT 1'
+    );
+    $patientStatement->execute(['patient_id' => (int) $record['resource_id']]);
+    $patient = $patientStatement->fetch();
+    if ($patient === false) {
+        jsonError('The original registration result is no longer available.', [], 409);
+    }
+
+    jsonSuccess('Patient registered.', [
+        'patient' => [
+            'patient_id' => (int) $patient['patient_id'],
+            'patient_number' => $patient['patient_number'],
+            'national_id' => $patient['national_id'],
+            'first_name' => $patient['first_name'],
+            'last_name' => $patient['last_name'],
+            'date_of_birth' => $patient['date_of_birth'],
+            'gender' => $patient['gender'],
+            'phone' => $patient['phone'],
+            'address' => $patient['address'],
+            'is_temporary' => (bool) $patient['is_temporary'],
+        ],
+    ], (int) $record['response_status']);
+}
+
 function handleReceptionPatientCreate(): void
 {
     $database = getDatabaseConnection();
@@ -306,66 +339,122 @@ function handleReceptionPatientCreate(): void
     $phone = is_string($phone) && trim($phone) !== '' ? trim($phone) : null;
     $address = is_string($address) && trim($address) !== '' ? trim($address) : null;
 
-    if ($nationalId !== null) {
-        $duplicateStatement = $database->prepare(
-            'SELECT patient_id, patient_number, first_name, last_name, date_of_birth
-             FROM patients
-             WHERE national_id = :national_id
-             LIMIT 1'
-        );
-        $duplicateStatement->execute(['national_id' => $nationalId]);
-        $duplicate = $duplicateStatement->fetch();
-        if ($duplicate !== false) {
-            jsonError('A patient with this national ID already exists.', [
-                'national_id' => 'Search for and open the existing patient record.',
-                'existing_patient' => [
-                    'patient_id' => (int) $duplicate['patient_id'],
-                    'patient_number' => $duplicate['patient_number'],
-                    'first_name' => $duplicate['first_name'],
-                    'last_name' => $duplicate['last_name'],
-                    'date_of_birth' => $duplicate['date_of_birth'],
-                ],
-            ], 409);
+    $idempotencyKey = getApiIdempotencyKey();
+    $idempotencyEndpoint = '/api/reception/patients';
+    $idempotencyHash = getApiIdempotencyHash([
+        'first_name' => $firstName,
+        'last_name' => $lastName,
+        'national_id' => $nationalId,
+        'date_of_birth' => $dateOfBirth,
+        'gender' => $gender,
+        'phone' => $phone,
+        'address' => $address,
+        'is_temporary' => $isTemporary,
+        'allow_possible_duplicate' => $allowPossibleDuplicate,
+    ]);
+
+    if ($idempotencyKey !== null) {
+        try {
+            $record = findApiIdempotencyRequest(
+                $database,
+                (int) $user['user_id'],
+                $idempotencyEndpoint,
+                $idempotencyKey,
+                $idempotencyHash
+            );
+        } catch (PDOException $exception) {
+            error_log('Reception idempotency lookup failed: ' . $exception->getMessage());
+            jsonError('Offline replay is not configured. Apply the offline idempotency migration.', [], 503);
         }
-    }
-
-    $possibleDuplicates = [];
-    if ($firstName !== null && $lastName !== null && $dateOfBirth !== null) {
-        $possibleDuplicatesStatement = $database->prepare(
-            'SELECT patient_id, patient_number, first_name, last_name, date_of_birth
-             FROM patients
-             WHERE LOWER(first_name) = LOWER(:first_name)
-               AND LOWER(last_name) = LOWER(:last_name)
-               AND date_of_birth = :date_of_birth
-             ORDER BY patient_id DESC
-             LIMIT 5'
-        );
-        $possibleDuplicatesStatement->execute([
-            'first_name' => $firstName,
-            'last_name' => $lastName,
-            'date_of_birth' => $dateOfBirth,
-        ]);
-        $possibleDuplicates = array_map(static function (array $patient): array {
-            return [
-                'patient_id' => (int) $patient['patient_id'],
-                'patient_number' => $patient['patient_number'],
-                'first_name' => $patient['first_name'],
-                'last_name' => $patient['last_name'],
-                'date_of_birth' => $patient['date_of_birth'],
-            ];
-        }, $possibleDuplicatesStatement->fetchAll());
-    }
-
-    if ($possibleDuplicates !== [] && !$allowPossibleDuplicate) {
-        jsonError(
-            'Possible matching patient records were found. Review them before continuing.',
-            ['possible_duplicates' => $possibleDuplicates],
-            409
-        );
+        if ($record !== null) {
+            replayReceptionPatientIdempotencyRecord($database, $record);
+        }
     }
 
     try {
         $database->beginTransaction();
+        if ($idempotencyKey !== null
+            && !claimApiIdempotencyRequest(
+                $database,
+                (int) $user['user_id'],
+                $idempotencyEndpoint,
+                $idempotencyKey,
+                $idempotencyHash
+            )) {
+            $database->rollBack();
+            $record = findApiIdempotencyRequest(
+                $database,
+                (int) $user['user_id'],
+                $idempotencyEndpoint,
+                $idempotencyKey,
+                $idempotencyHash
+            );
+            if ($record !== null) {
+                replayReceptionPatientIdempotencyRecord($database, $record);
+            }
+            jsonError('The request key could not be claimed. Retry the request.', [], 409);
+        }
+
+        if ($nationalId !== null) {
+            $duplicateStatement = $database->prepare(
+                'SELECT patient_id, patient_number, first_name, last_name, date_of_birth
+                 FROM patients
+                 WHERE national_id = :national_id
+                 LIMIT 1'
+            );
+            $duplicateStatement->execute(['national_id' => $nationalId]);
+            $duplicate = $duplicateStatement->fetch();
+            if ($duplicate !== false) {
+                $database->rollBack();
+                jsonError('A patient with this national ID already exists.', [
+                    'national_id' => 'Search for and open the existing patient record.',
+                    'existing_patient' => [
+                        'patient_id' => (int) $duplicate['patient_id'],
+                        'patient_number' => $duplicate['patient_number'],
+                        'first_name' => $duplicate['first_name'],
+                        'last_name' => $duplicate['last_name'],
+                        'date_of_birth' => $duplicate['date_of_birth'],
+                    ],
+                ], 409);
+            }
+        }
+
+        $possibleDuplicates = [];
+        if ($firstName !== null && $lastName !== null && $dateOfBirth !== null) {
+            $possibleDuplicatesStatement = $database->prepare(
+                'SELECT patient_id, patient_number, first_name, last_name, date_of_birth
+                 FROM patients
+                 WHERE LOWER(first_name) = LOWER(:first_name)
+                   AND LOWER(last_name) = LOWER(:last_name)
+                   AND date_of_birth = :date_of_birth
+                 ORDER BY patient_id DESC
+                 LIMIT 5'
+            );
+            $possibleDuplicatesStatement->execute([
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'date_of_birth' => $dateOfBirth,
+            ]);
+            $possibleDuplicates = array_map(static function (array $patient): array {
+                return [
+                    'patient_id' => (int) $patient['patient_id'],
+                    'patient_number' => $patient['patient_number'],
+                    'first_name' => $patient['first_name'],
+                    'last_name' => $patient['last_name'],
+                    'date_of_birth' => $patient['date_of_birth'],
+                ];
+            }, $possibleDuplicatesStatement->fetchAll());
+        }
+
+        if ($possibleDuplicates !== [] && !$allowPossibleDuplicate) {
+            $database->rollBack();
+            jsonError(
+                'Possible matching patient records were found. Review them before continuing.',
+                ['possible_duplicates' => $possibleDuplicates],
+                409
+            );
+        }
+
         $patientNumber = 'PT' . date('ymd') . strtoupper(bin2hex(random_bytes(6)));
         $insertStatement = $database->prepare(
             'INSERT INTO patients
@@ -394,13 +483,22 @@ function handleReceptionPatientCreate(): void
             'reception.patient.created',
             $patientId
         );
+        if ($idempotencyKey !== null) {
+            completeApiIdempotencyRequest(
+                $database,
+                (int) $user['user_id'],
+                $idempotencyEndpoint,
+                $idempotencyKey,
+                $patientId
+            );
+        }
         $database->commit();
     } catch (PDOException $exception) {
         if ($database->inTransaction()) {
             $database->rollBack();
         }
 
-        if ($exception->getCode() === '23000' && $nationalId !== null) {
+        if (isDuplicateKeyException($exception) && $nationalId !== null) {
             $duplicateStatement = $database->prepare(
                 'SELECT patient_id, patient_number, first_name, last_name, date_of_birth
                  FROM patients
@@ -583,7 +681,7 @@ function handleReceptionPatientComplete(string $patientId): void
         if ($database->inTransaction()) {
             $database->rollBack();
         }
-        if ($exception->getCode() === '23000' && $nationalId !== null) {
+        if (isDuplicateKeyException($exception) && $nationalId !== null) {
             $duplicateStatement = $database->prepare(
                 'SELECT patient_id
                  FROM patients

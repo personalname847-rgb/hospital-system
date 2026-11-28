@@ -24,6 +24,14 @@ records, never from request data.
 | PATCH | `/api/reception/patients/{id}` | Receptionist, system administrator + CSRF | Complete an emergency temporary record |
 | POST | `/api/reception/visits` | Receptionist, system administrator + CSRF | Create and route a visit |
 
+## Offline registration drafts
+
+An already-open Reception page can save a patient-registration draft locally
+when the server is unreachable. The draft is queued with a UUID
+`Idempotency-Key` and replayed once the server returns. Import
+`database/migrations/20261110_offline_idempotency.sql` before using this
+feature. See [Offline mode](./OFFLINE_MODE.md) for limits and manual test steps.
+
 Use the existing entry point without URL rewriting:
 
 `http://localhost/hospital-system/backend/index.php?route=%2Fapi%2Freception%2Fpatients`

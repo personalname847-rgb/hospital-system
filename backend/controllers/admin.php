@@ -147,7 +147,7 @@ function handleAdminUserCreate(): void
             ],
         ], 201);
     } catch (PDOException $exception) {
-        if ($exception->getCode() === '23000') {
+        if (isDuplicateKeyException($exception)) {
             jsonError('That username is already in use.', [
                 'username' => 'Choose a different username.',
             ], 409);

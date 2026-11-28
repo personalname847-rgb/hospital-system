@@ -2,7 +2,6 @@
 
 (() => {
     const projectBase = document.body.dataset.basePath || '';
-    const apiEntry = new URL(`${projectBase}/backend/index.php`, window.location.origin);
     const page = document.body.dataset.specialistPage || '';
     const referralStatus = document.body.dataset.referralStatus || 'active';
     const state = {
@@ -17,31 +16,14 @@
     const messageElement = document.querySelector('[data-specialist-message]');
 
     async function request(route, options = {}) {
-        const headers = new Headers(options.headers || {});
-        const url = new URL(apiEntry.href);
-        url.searchParams.set('route', route);
+        const requestOptions = { ...options };
         if (route === '/api/specialists/referrals') {
-            url.searchParams.set('status', referralStatus);
+            requestOptions.query = {
+                ...options.query,
+                status: referralStatus,
+            };
         }
-        if (options.body && !headers.has('Content-Type')) {
-            headers.set('Content-Type', 'application/json');
-        }
-        if (state.csrfToken && options.method && options.method !== 'GET') {
-            headers.set('X-CSRF-Token', state.csrfToken);
-        }
-        const response = await fetch(url.href, {
-            ...options,
-            headers,
-            credentials: 'same-origin',
-            cache: 'no-store',
-        });
-        let payload;
-        try {
-            payload = await response.json();
-        } catch (error) {
-            throw new Error('The server returned an unreadable response.');
-        }
-        return { response, payload };
+        return window.CareBridgeApi.request(route, requestOptions, state.csrfToken);
     }
 
     function errorMessage(payload, fallback) {

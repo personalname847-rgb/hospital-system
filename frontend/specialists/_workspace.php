@@ -91,6 +91,8 @@ $initial = $initialMatch[0] ?? 'S';
     <link rel="stylesheet" href="../assets/css/specialist.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
     <script src="../assets/js/layout.js" defer></script>
+    <script src="../assets/js/offline-queue.js" defer></script>
+    <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/specialist.js" defer></script>
 </head>
 <body class="dashboard-page admin-page specialist-page"

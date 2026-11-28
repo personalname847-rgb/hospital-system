@@ -2,33 +2,11 @@
 
 (() => {
     const projectBase = document.body.dataset.basePath || '';
-    const apiEntry = new URL(`${projectBase}/backend/index.php`, window.location.origin);
     const state = { csrfToken: '', referrals: [], selectedId: null };
     const messageElement = document.querySelector('[data-therapy-message]');
 
     async function request(route, options = {}) {
-        const headers = new Headers(options.headers || {});
-        const url = new URL(apiEntry.href);
-        url.searchParams.set('route', route);
-        if (options.body && !headers.has('Content-Type')) {
-            headers.set('Content-Type', 'application/json');
-        }
-        if (state.csrfToken && options.method && options.method !== 'GET') {
-            headers.set('X-CSRF-Token', state.csrfToken);
-        }
-        const response = await fetch(url.href, {
-            ...options,
-            headers,
-            credentials: 'same-origin',
-            cache: 'no-store',
-        });
-        let payload;
-        try {
-            payload = await response.json();
-        } catch (error) {
-            throw new Error('The server returned an unreadable response.');
-        }
-        return { response, payload };
+        return window.CareBridgeApi.request(route, options, state.csrfToken);
     }
 
     function errorMessage(payload, fallback) {

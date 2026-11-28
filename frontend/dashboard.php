@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="assets/css/auth.css">
     <link rel="stylesheet" href="assets/css/layout.css">
     <script src="assets/js/layout.js" defer></script>
+    <script src="assets/js/offline-queue.js" defer></script>
+    <script src="assets/js/api.js" defer></script>
     <script src="assets/js/auth.js" defer></script>
 </head>
 <body class="dashboard-page" data-page="dashboard">
@@ -32,7 +34,7 @@
                 <a class="side-link medical-aid-only" href="medical-aid/index.php" hidden><span aria-hidden="true">＋</span> Medical aid</a>
                 <a class="side-link" href="specialists/index.php" hidden data-module-link data-roles="resident_specialist,locum_specialist,system_administrator"><span aria-hidden="true">＋</span> Specialists</a>
                 <a class="side-link" href="therapy/index.php" hidden data-module-link data-roles="therapist,system_administrator"><span aria-hidden="true">＋</span> Therapy</a>
-                <a class="side-link admin-only" href="../auth/signup.php" hidden><span aria-hidden="true">＋</span> Staff accounts</a>
+                <a class="side-link admin-only" href="admin/users.php" hidden><span aria-hidden="true">＋</span> Staff accounts</a>
             </nav>
             <div class="sidebar-bottom">
                 <div class="sidebar-help">

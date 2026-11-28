@@ -2,7 +2,6 @@
 
 (() => {
     const projectBase = new URL('../../../', document.currentScript.src).pathname;
-    const apiEntry = new URL(`${projectBase}backend/index.php`, window.location.origin);
     const messageElement = document.querySelector('[data-nursing-message]');
     let csrfToken = '';
     let medicineCatalogue = [];
@@ -10,34 +9,7 @@
     let searchTimer = null;
 
     async function request(route, options = {}) {
-        const headers = new Headers(options.headers || {});
-        const url = new URL(apiEntry.href);
-        url.searchParams.set('route', route);
-        if (options.query) {
-            Object.entries(options.query).forEach(([key, value]) => {
-                url.searchParams.set(key, value);
-            });
-        }
-        if (options.body && !headers.has('Content-Type')) {
-            headers.set('Content-Type', 'application/json');
-        }
-        if (csrfToken && options.method && options.method !== 'GET') {
-            headers.set('X-CSRF-Token', csrfToken);
-        }
-        const { query, ...fetchOptions } = options;
-        const response = await fetch(url.href, {
-            ...fetchOptions,
-            headers,
-            credentials: 'same-origin',
-            cache: 'no-store',
-        });
-        let payload;
-        try {
-            payload = await response.json();
-        } catch (error) {
-            throw new Error('The server returned an unreadable response.');
-        }
-        return { response, payload };
+        return window.CareBridgeApi.request(route, options, csrfToken);
     }
 
     function errorMessage(payload, fallback) {
@@ -411,11 +383,19 @@
 
         setBusy(button, true, 'Saving assessment…');
         try {
-            await parseRequest(
+            const result = await parseRequest(
                 `/api/nursing/visits/${activeVisitId}/assessment`,
                 { method: 'POST', body: JSON.stringify(payload) },
                 'Could not save the nursing assessment.'
             );
+            if (result.queued) {
+                form.dataset.offlineQueued = result.idempotency_key;
+                showMessage(
+                    'Assessment draft saved on this device. It will sync when the hospital server reconnects; do not sign out until it syncs.',
+                    'success'
+                );
+                return;
+            }
             await openVisit(activeVisitId);
             await refreshDashboard(false);
             showMessage('Assessment saved. Select the nursing decision below.', 'success');
@@ -423,8 +403,31 @@
             showMessage(error.message);
         } finally {
             setBusy(button, false);
+            if (form.dataset.offlineQueued) button.disabled = true;
         }
     }
+
+    window.addEventListener('carebridge:queue-item-synced', async (event) => {
+        const { item } = event.detail || {};
+        if (!item || !item.route.startsWith('/api/nursing/visits/')
+            || item.idempotencyKey !== document.querySelector('[data-assessment-form]')?.dataset.offlineQueued) {
+            return;
+        }
+        delete document.querySelector('[data-assessment-form]').dataset.offlineQueued;
+        await openVisit(activeVisitId);
+        await refreshDashboard(false);
+        showMessage('Offline nursing assessment synced. Select the nursing decision below.', 'success');
+    });
+
+    window.addEventListener('carebridge:queue-item-discarded', (event) => {
+        const { item } = event.detail || {};
+        const form = document.querySelector('[data-assessment-form]');
+        if (!item || !form || item.idempotencyKey !== form.dataset.offlineQueued
+            || item.status === 'synced') return;
+        delete form.dataset.offlineQueued;
+        document.querySelector('[data-save-assessment]').disabled = false;
+        showMessage('Offline assessment draft discarded. The form is editable again.', 'success');
+    });
 
     function selectedTestTypes() {
         return [...document.querySelectorAll('[data-test-options] input[name="test_types"]:checked')]

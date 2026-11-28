@@ -9,6 +9,7 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/config/app.php';
 require_once __DIR__ . '/helpers/response.php';
 require_once __DIR__ . '/helpers/billing.php';
+require_once __DIR__ . '/helpers/idempotency.php';
 require_once __DIR__ . '/middleware/auth.php';
 require_once __DIR__ . '/controllers/auth.php';
 require_once __DIR__ . '/controllers/admin.php';

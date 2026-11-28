@@ -1,6 +1,64 @@
 'use strict';
 
 (() => {
+    const layoutScript = document.currentScript;
+    const projectBase = new URL('../../../', layoutScript.src).pathname;
+    const statusBanner = document.createElement('div');
+    statusBanner.className = 'connectivity-banner';
+    statusBanner.setAttribute('role', 'status');
+    statusBanner.setAttribute('aria-live', 'polite');
+    const connectionStatus = document.createElement('span');
+    const pendingCount = document.createElement('span');
+    pendingCount.dataset.pendingSync = '';
+    pendingCount.textContent = 'Pending sync: 0';
+    statusBanner.append(connectionStatus, pendingCount);
+    document.body.appendChild(statusBanner);
+
+    let serverReachable = null;
+    function renderConnectivity() {
+        const networkAvailable = navigator.onLine;
+        statusBanner.classList.toggle(
+            'is-offline',
+            !networkAvailable || serverReachable === false
+        );
+        if (!networkAvailable) {
+            connectionStatus.textContent = 'Network unavailable; other actions need a connection.';
+        } else if (serverReachable === false) {
+            connectionStatus.textContent = 'Hospital server unavailable; other actions need a connection.';
+        } else if (serverReachable === true) {
+            connectionStatus.textContent = 'Connected to the hospital server.';
+        } else {
+            connectionStatus.textContent = 'Network online; checking hospital server.';
+        }
+    }
+
+    window.addEventListener('online', renderConnectivity);
+    window.addEventListener('offline', renderConnectivity);
+    window.addEventListener('carebridge:connection', (event) => {
+        serverReachable = Boolean(event.detail && event.detail.reachable);
+        renderConnectivity();
+    });
+    window.addEventListener('carebridge:queue-updated', (event) => {
+        const count = Number(event.detail && event.detail.pending);
+        pendingCount.textContent = `Pending sync: ${Number.isFinite(count) ? count : 0}`;
+    });
+    window.addEventListener('carebridge:notice', (event) => {
+        if (event.detail && event.detail.message) {
+            connectionStatus.textContent = event.detail.message;
+        }
+    });
+    renderConnectivity();
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register(`${projectBase}service-worker.js`, {
+            scope: projectBase,
+        }).catch(() => {
+            window.dispatchEvent(new CustomEvent('carebridge:notice', {
+                detail: { message: 'Offline support is unavailable in this browser context.' },
+            }));
+        });
+    }
+
     const layout = document.querySelector('.dashboard-layout');
     const sidebar = layout?.querySelector('.sidebar');
     const title = layout?.querySelector('.topbar-title');

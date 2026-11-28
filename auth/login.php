@@ -6,6 +6,10 @@
     <meta name="theme-color" content="#eff7f7">
     <title>Sign in | Hospital Patient Processing</title>
     <link rel="stylesheet" href="../frontend/assets/css/auth.css">
+    <link rel="stylesheet" href="../frontend/assets/css/layout.css">
+    <script src="../frontend/assets/js/layout.js" defer></script>
+    <script src="../frontend/assets/js/offline-queue.js" defer></script>
+    <script src="../frontend/assets/js/api.js" defer></script>
     <script src="../frontend/assets/js/auth.js" defer></script>
 </head>
 <body data-page="login">

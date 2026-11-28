@@ -25,6 +25,8 @@ $initial = $initialMatch[0] ?? 'C';
     <link rel="stylesheet" href="../assets/css/billing.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
     <script src="../assets/js/layout.js" defer></script>
+    <script src="../assets/js/offline-queue.js" defer></script>
+    <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/billing.js" defer></script>
 </head>
 <body class="dashboard-page admin-page billing-page" data-base-path="<?= $escape($basePath) ?>">

@@ -1,0 +1,286 @@
+'use strict';
+
+(() => {
+    const projectBase = new URL('../../../', document.currentScript.src).pathname;
+    const apiEntry = new URL(`${projectBase}backend/index.php`, window.location.origin);
+    const referenceRoutes = new Set(['/api/auth/roles', '/api/admin/roles']);
+    const queuedPatientRoute = '/api/reception/patients';
+    let currentCsrfToken = '';
+    let currentUser = null;
+
+    function makeUuid() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID();
+        }
+        if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') {
+            throw new Error('This browser cannot create a safe offline retry key.');
+        }
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    }
+
+    function queueableRoute(route, method) {
+        return method === 'POST'
+            && (route === queuedPatientRoute
+                || /^\/api\/nursing\/visits\/[1-9][0-9]*\/assessment$/.test(route));
+    }
+
+    function dispatchConnection(reachable) {
+        window.dispatchEvent(new CustomEvent('carebridge:connection', {
+            detail: { reachable },
+        }));
+    }
+
+    function offlineResponse(idempotencyKey) {
+        return {
+            response: { ok: true, status: 202, offlineQueued: true },
+            payload: {
+                success: true,
+                message: 'Saved on this device and waiting to sync.',
+                data: { queued: true, idempotency_key: idempotencyKey },
+            },
+        };
+    }
+
+    async function queueRequest(route, body, idempotencyKey) {
+        if (!window.HospitalOfflineQueue) {
+            throw new Error('Offline draft storage is not ready; this action was not sent.');
+        }
+        let payload;
+        try {
+            payload = JSON.parse(body);
+        } catch (error) {
+            throw new Error('This action could not be saved offline because its request data is invalid.');
+        }
+        await window.HospitalOfflineQueue.enqueue({
+            route,
+            payload,
+            idempotencyKey,
+        });
+        return offlineResponse(idempotencyKey);
+    }
+
+    async function cachedReference(route) {
+        if (!referenceRoutes.has(route) || !window.HospitalOfflineQueue) return null;
+        const item = await window.HospitalOfflineQueue.getLookup(route);
+        if (!item || !item.data) return null;
+        return {
+            response: { ok: true, status: 200, cached: true },
+            payload: {
+                success: true,
+                message: 'Showing previously saved role reference data; changes need a connection.',
+                data: item.data,
+            },
+        };
+    }
+
+    function isSafeReferencePayload(route, method, payload) {
+        return method === 'GET'
+            && referenceRoutes.has(route)
+            && payload
+            && payload.success === true
+            && payload.data
+            && Array.isArray(payload.data.roles);
+    }
+
+    async function handleUnavailable(route, method, body, idempotencyKey, error, settings) {
+        dispatchConnection(false);
+        if (settings.probe) {
+            return {
+                response: { ok: false, status: 0 },
+                payload: { success: false, message: 'The hospital server is unreachable.' },
+            };
+        }
+
+        if (error && error.name === 'AbortError') {
+            throw new Error('The request was cancelled; it was not saved.');
+        }
+
+        const reference = await cachedReference(route);
+        if (reference) return reference;
+
+        if (queueableRoute(route, method)) {
+            try {
+                return await queueRequest(route, body, idempotencyKey);
+            } catch (queueError) {
+                throw new Error(queueError.message
+                    || 'Could not store this offline draft; it was not submitted.');
+            }
+        }
+
+        throw new Error(
+            'A connection to the hospital server is required for this action. Nothing was submitted; reconnect and try again.'
+        );
+    }
+
+    async function request(route, options = {}, csrfToken = '', settings = {}) {
+        const method = String(options.method || 'GET').toUpperCase();
+        const headers = new Headers(options.headers || {});
+        const url = new URL(apiEntry.href);
+        url.searchParams.set('route', route);
+        if (options.query) {
+            Object.entries(options.query).forEach(([key, value]) => {
+                if (value !== '') url.searchParams.set(key, value);
+            });
+        }
+        if (options.body && !headers.has('Content-Type')) {
+            headers.set('Content-Type', 'application/json');
+        }
+        const token = csrfToken || currentCsrfToken;
+        if (token && method !== 'GET') headers.set('X-CSRF-Token', token);
+
+        const canQueue = queueableRoute(route, method);
+        let idempotencyKey = settings.idempotencyKey || '';
+        if (canQueue && !idempotencyKey) {
+            idempotencyKey = makeUuid();
+        }
+        if (idempotencyKey) headers.set('Idempotency-Key', idempotencyKey);
+
+        const { query, ...fetchOptions } = options;
+        let response;
+        try {
+            response = await fetch(url.href, {
+                ...fetchOptions,
+                method,
+                headers,
+                credentials: 'same-origin',
+                cache: 'no-store',
+            });
+        } catch (error) {
+            if (settings.replay) {
+                throw new Error(
+                    'The hospital server is still unreachable. This item remains in the offline queue.'
+                );
+            }
+            return handleUnavailable(
+                route,
+                method,
+                options.body,
+                idempotencyKey,
+                error,
+                settings
+            );
+        }
+
+        if (response.status >= 500) dispatchConnection(false);
+        else dispatchConnection(true);
+
+        let payload;
+        try {
+            payload = await response.json();
+        } catch (error) {
+            if (canQueue && response.status >= 500 && !settings.replay) {
+                return queueRequest(route, options.body, idempotencyKey);
+            }
+            if (settings.probe) {
+                return { response, payload: { success: false, message: 'Server unavailable.' } };
+            }
+            if (response.status >= 500) {
+                return {
+                    response,
+                    payload: {
+                        success: false,
+                        message: 'A connection to the hospital server is required for this action. Nothing was submitted; reconnect and try again.',
+                        errors: {},
+                    },
+                };
+            }
+            throw new Error('The server returned an unreadable response.');
+        }
+
+        if (canQueue && response.status >= 500 && !settings.replay) {
+            return queueRequest(route, options.body, idempotencyKey);
+        }
+        if (response.status >= 500 && !settings.probe) {
+            const reference = await cachedReference(route);
+            if (reference) return reference;
+            return {
+                response,
+                payload: {
+                    success: false,
+                    message: 'A connection to the hospital server is required for this action. Nothing was submitted; reconnect and try again.',
+                    errors: {},
+                },
+            };
+        }
+
+        if (isSafeReferencePayload(route, method, payload)
+            && window.HospitalOfflineQueue) {
+            await window.HospitalOfflineQueue.storeLookup(route, payload.data);
+        }
+
+        if (route === '/api/auth/me' && response.ok && payload.success) {
+            currentCsrfToken = payload.data.csrf_token || '';
+            currentUser = payload.data.user || null;
+            if (window.HospitalOfflineQueue) {
+                await window.HospitalOfflineQueue.setCurrentUser(currentUser);
+            }
+        } else if (route === '/api/auth/login' && response.ok && payload.success) {
+            currentCsrfToken = payload.data.csrf_token || '';
+            currentUser = payload.data.user || null;
+            if (window.HospitalOfflineQueue) {
+                await window.HospitalOfflineQueue.setCurrentUser(currentUser);
+            }
+        } else if (route === '/api/auth/me' && response.status === 401) {
+            currentCsrfToken = '';
+            currentUser = null;
+            if (window.HospitalOfflineQueue) {
+                await window.HospitalOfflineQueue.setCurrentUser(null);
+            }
+        }
+
+        if (route === '/api/auth/logout' && response.ok && payload.success
+            && window.HospitalOfflineQueue) {
+            await window.HospitalOfflineQueue.clearAll();
+            currentCsrfToken = '';
+            currentUser = null;
+        }
+
+        return { response, payload };
+    }
+
+    async function healthCheck() {
+        try {
+            const result = await request(
+                '/api/health',
+                {},
+                '',
+                { probe: true }
+            );
+            return result.response.ok && result.payload.success;
+        } catch (error) {
+            dispatchConnection(false);
+            return false;
+        }
+    }
+
+    async function replay(item) {
+        if (!currentUser || Number(currentUser.user_id) !== item.ownerUserId) {
+            throw new Error('Sign in as the same staff account that created this draft.');
+        }
+        const result = await request(item.route, {
+            method: 'POST',
+            body: JSON.stringify(item.payload),
+        }, currentCsrfToken, {
+            idempotencyKey: item.idempotencyKey,
+            replay: true,
+        });
+        if (!result.response.ok || !result.payload.success) {
+            const message = result.payload && typeof result.payload.message === 'string'
+                ? result.payload.message
+                : 'The server rejected this item.';
+            throw new Error(message);
+        }
+        return result.payload;
+    }
+
+    if (window.HospitalOfflineQueue) {
+        window.HospitalOfflineQueue.setReplayHandler(replay);
+    }
+
+    window.CareBridgeApi = { request, healthCheck };
+})();

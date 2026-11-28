@@ -386,6 +386,18 @@ function nursingEligibleVisitForUpdate(PDO $database, int $visitId): array
     return $visit;
 }
 
+function replayNursingAssessmentIdempotencyRecord(
+    array $record,
+    int $visitId,
+    int $userId
+): void {
+    jsonSuccess('Nursing assessment saved. Select the next outcome.', [
+        'assessment_id' => (int) $record['resource_id'],
+        'visit_id' => $visitId,
+        'nurse_user_id' => $userId,
+    ], (int) $record['response_status']);
+}
+
 function handleNursingAssessmentSave(string $visitId): void
 {
     if (!ctype_digit($visitId) || (int) $visitId < 1) {
@@ -441,8 +453,77 @@ function handleNursingAssessmentSave(string $visitId): void
     }
 
     $bloodPressure = $systolic === null ? null : $systolic . '/' . $diastolic;
+    $complaint = trim($complaint);
+    $symptoms = is_string($symptoms) && trim($symptoms) !== '' ? trim($symptoms) : null;
+    $duration = is_string($duration) && trim($duration) !== '' ? trim($duration) : null;
+    $notes = is_string($notes) && trim($notes) !== '' ? trim($notes) : null;
+    $idempotencyKey = getApiIdempotencyKey();
+    $idempotencyEndpoint = '/api/nursing/visits/' . $visitId . '/assessment';
+    $idempotencyHash = getApiIdempotencyHash([
+        'visit_id' => (int) $visitId,
+        'complaint' => $complaint,
+        'symptoms' => $symptoms,
+        'symptom_duration' => $duration,
+        'nursing_notes' => $notes,
+        'blood_pressure' => $bloodPressure,
+        'pulse' => $pulse,
+        'temperature' => $temperature,
+        'respiratory_rate' => $respiratoryRate,
+        'oxygen_saturation' => $oxygen,
+        'weight' => $weight,
+        'height' => $height,
+    ]);
+
+    if ($idempotencyKey !== null) {
+        try {
+            $record = findApiIdempotencyRequest(
+                $database,
+                (int) $user['user_id'],
+                $idempotencyEndpoint,
+                $idempotencyKey,
+                $idempotencyHash
+            );
+        } catch (PDOException $exception) {
+            error_log('Nursing idempotency lookup failed: ' . $exception->getMessage());
+            jsonError('Offline replay is not configured. Apply the offline idempotency migration.', [], 503);
+        }
+        if ($record !== null) {
+            replayNursingAssessmentIdempotencyRecord(
+                $record,
+                (int) $visitId,
+                (int) $user['user_id']
+            );
+        }
+    }
+
     try {
         $database->beginTransaction();
+        if ($idempotencyKey !== null
+            && !claimApiIdempotencyRequest(
+                $database,
+                (int) $user['user_id'],
+                $idempotencyEndpoint,
+                $idempotencyKey,
+                $idempotencyHash
+            )) {
+            $database->rollBack();
+            $record = findApiIdempotencyRequest(
+                $database,
+                (int) $user['user_id'],
+                $idempotencyEndpoint,
+                $idempotencyKey,
+                $idempotencyHash
+            );
+            if ($record !== null) {
+                replayNursingAssessmentIdempotencyRecord(
+                    $record,
+                    (int) $visitId,
+                    (int) $user['user_id']
+                );
+            }
+            jsonError('The request key could not be claimed. Retry the request.', [], 409);
+        }
+
         $visit = nursingEligibleVisitForUpdate($database, (int) $visitId);
         $existingStatement = $database->prepare(
             'SELECT assessment_id FROM nurse_assessments
@@ -472,13 +553,9 @@ function handleNursingAssessmentSave(string $visitId): void
         $insertStatement->execute([
             'visit_id' => (int) $visitId,
             'nurse_user_id' => (int) $user['user_id'],
-            'complaint' => trim($complaint),
-            'symptoms' => is_string($symptoms) && trim($symptoms) !== ''
-                ? trim($symptoms)
-                : null,
-            'symptom_duration' => is_string($duration) && trim($duration) !== ''
-                ? trim($duration)
-                : null,
+            'complaint' => $complaint,
+            'symptoms' => $symptoms,
+            'symptom_duration' => $duration,
             'blood_pressure' => $bloodPressure,
             'pulse' => $pulse,
             'temperature' => $temperature,
@@ -486,7 +563,7 @@ function handleNursingAssessmentSave(string $visitId): void
             'oxygen_saturation' => $oxygen,
             'weight' => $weight,
             'height' => $height,
-            'notes' => is_string($notes) && trim($notes) !== '' ? trim($notes) : null,
+            'notes' => $notes,
         ]);
         $assessmentId = (int) $database->lastInsertId();
         recordNursingAudit(
@@ -496,6 +573,15 @@ function handleNursingAssessmentSave(string $visitId): void
             (int) $visit['patient_id'],
             (int) $visitId
         );
+        if ($idempotencyKey !== null) {
+            completeApiIdempotencyRequest(
+                $database,
+                (int) $user['user_id'],
+                $idempotencyEndpoint,
+                $idempotencyKey,
+                $assessmentId
+            );
+        }
         $database->commit();
     } catch (PDOException $exception) {
         if ($database->inTransaction()) {

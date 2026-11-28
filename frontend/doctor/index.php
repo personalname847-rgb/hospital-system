@@ -27,6 +27,8 @@ $roleLabel = str_replace('_', ' ', (string) $staff['role_name']);
     <link rel="stylesheet" href="../assets/css/doctor.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
     <script src="../assets/js/layout.js" defer></script>
+    <script src="../assets/js/offline-queue.js" defer></script>
+    <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/doctor.js" defer></script>
 </head>
 <body class="dashboard-page admin-page doctor-page" data-base-path="<?= $escape($basePath) ?>">
