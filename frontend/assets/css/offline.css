@@ -1,0 +1,57 @@
+:root {
+    color-scheme: light;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #173c42;
+    background: #eff7f7;
+}
+* { box-sizing: border-box; }
+body {
+    display: grid;
+    min-height: 100vh;
+    margin: 0;
+    padding: 24px;
+    place-items: center;
+}
+main {
+    width: min(100%, 520px);
+    padding: 36px;
+    border: 1px solid #dce8e7;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 18px 48px rgb(25 67 72 / 10%);
+}
+.brand { color: #14766d; font-size: 19px; font-weight: 700; }
+.mark {
+    display: inline-grid;
+    width: 30px;
+    height: 30px;
+    margin-right: 8px;
+    place-items: center;
+    border-radius: 9px;
+    background: #14766d;
+    color: #fff;
+}
+.eyebrow {
+    margin: 32px 0 8px;
+    color: #718589;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+}
+h1 { margin: 0 0 12px; font-size: clamp(25px, 6vw, 34px); }
+p { color: #60777b; line-height: 1.65; }
+button {
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 9px;
+    background: #14766d;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+}
+button:focus-visible { outline: 3px solid #81c7bb; outline-offset: 3px; }
+#connection-message { min-height: 24px; font-size: 13px; }
+footer { margin-top: 28px; color: #829397; font-size: 12px; }

@@ -98,7 +98,7 @@
 
         if (error && error.name === 'AbortError') {
             throw new Error(
-                'The request was cancelled before a response was confirmed. If it was a save, check the record before retrying.'
+                'The server could not confirm this action. Reload the page and check before retrying.'
             );
         }
 
@@ -115,7 +115,7 @@
         }
 
         throw new Error(
-            'The request could not be confirmed. If it was a save, check the record before retrying.'
+            'The server could not confirm this action. Reload the page and check before retrying.'
         );
     }
 
@@ -200,8 +200,8 @@
         try {
             payload = await response.json();
         } catch (error) {
-            if (canQueue && response.status >= 500 && !settings.replay) {
-                return queueRequest(route, options.body, idempotencyKey);
+            if (response.status >= 500 && !settings.replay) {
+                throw new Error('The hospital server could not confirm this action. Reload the page and check before retrying.');
             }
             if (settings.probe) {
                 return { response, payload: { success: false, message: 'Server unavailable.' } };
@@ -211,7 +211,7 @@
                     response,
                     payload: {
                         success: false,
-                        message: 'The request could not be confirmed. If it was a save, check the record before retrying.',
+                        message: 'The server could not confirm this action. Reload the page and check before retrying.',
                         errors: {},
                     },
                 };
@@ -219,8 +219,15 @@
             throw new Error('The server returned an unreadable response.');
         }
 
-        if (canQueue && response.status >= 500 && !settings.replay) {
-            return queueRequest(route, options.body, idempotencyKey);
+        if (response.status >= 500 && !settings.replay) {
+            return {
+                response,
+                payload: {
+                    success: false,
+                    message: 'The hospital server could not confirm this action. Reload the page and check before retrying.',
+                    errors: {},
+                },
+            };
         }
         if (response.status >= 500 && !settings.probe) {
             const reference = await cachedReference(route);
@@ -229,7 +236,7 @@
                 response,
                 payload: {
                     success: false,
-                    message: 'The request could not be confirmed. If it was a save, check the record before retrying.',
+                    message: 'The server could not confirm this action. Reload the page and check before retrying.',
                     errors: {},
                 },
             };
@@ -342,6 +349,9 @@
             idempotencyKey: item.idempotencyKey,
             replay: true,
         });
+        if (result.response.status === 401) {
+            throw new Error('SESSION_EXPIRED: sign in again before replay resumes.');
+        }
         if (!result.response.ok || !result.payload.success) {
             const message = result.payload && typeof result.payload.message === 'string'
                 ? result.payload.message

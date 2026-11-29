@@ -104,6 +104,21 @@
 .connectivity-banner [data-pending-sync] {
     font-weight: 700;
 }
+.connectivity-reload {
+    min-height: 28px;
+    padding: 4px 8px;
+    border: 1px solid var(--color-danger-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-white);
+    color: var(--color-danger-strong);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--font-12);
+}
+.connectivity-reload:focus-visible {
+    outline: 3px solid var(--color-focus-ring);
+    outline-offset: 2px;
+}
 
 .connectivity-banner.topbar-connectivity {
     position: static;

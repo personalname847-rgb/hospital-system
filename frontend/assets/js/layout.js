@@ -13,7 +13,13 @@
     const pendingCount = document.createElement('span');
     pendingCount.dataset.pendingSync = '';
     pendingCount.textContent = 'Pending sync: 0';
-    statusBanner.append(connectionStatus, pendingCount);
+    const reloadButton = document.createElement('button');
+    reloadButton.type = 'button';
+    reloadButton.textContent = 'Reload page';
+    reloadButton.className = 'connectivity-reload';
+    reloadButton.hidden = true;
+    reloadButton.addEventListener('click', () => window.location.reload());
+    statusBanner.append(connectionStatus, pendingCount, reloadButton);
     if (topbarActions) {
         statusBanner.classList.add('topbar-connectivity');
         topbarActions.prepend(statusBanner);
@@ -100,6 +106,7 @@
             'is-offline',
             !networkAvailable || serverReachable === false
         );
+        reloadButton.hidden = networkAvailable && serverReachable !== false;
         if (!networkAvailable) {
             connectionStatus.textContent = 'Network unavailable';
         } else if (serverReachable === false) {

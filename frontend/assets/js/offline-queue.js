@@ -340,10 +340,18 @@
                         detail: { item, result },
                     }));
                 } catch (error) {
-                    item.status = 'failed';
-                    item.lastError = error instanceof Error
+                    const message = error instanceof Error
                         ? error.message
                         : 'The server did not confirm this item.';
+                    if (message.startsWith('SESSION_EXPIRED')) {
+                        item.status = 'pending';
+                        item.lastError = 'Sign in again before this item can replay.';
+                        await saveItem(item);
+                        await refreshQueue();
+                        break;
+                    }
+                    item.status = 'failed';
+                    item.lastError = message;
                     await saveItem(item);
                     await refreshQueue();
                     window.dispatchEvent(new CustomEvent('carebridge:queue-item-failed', {

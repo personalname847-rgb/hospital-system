@@ -1,9 +1,10 @@
 'use strict';
 
 const CACHE_PREFIX = 'carebridge-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v14`;
+const CACHE_NAME = `${CACHE_PREFIX}v15`;
 const STATIC_ASSETS = [
     'frontend/assets/css/admin.css',
+    'assets/css/landing.css',
     'frontend/assets/css/auth.css',
     'frontend/assets/css/billing.css',
     'frontend/assets/css/components.css',
@@ -23,6 +24,7 @@ const STATIC_ASSETS = [
     'frontend/assets/css/tokens.css',
     'frontend/assets/css/print.css',
     'frontend/assets/css/ui-enhancements.css',
+    'frontend/assets/css/offline.css',
     'frontend/assets/js/admin.js',
     'frontend/assets/js/api.js',
     'frontend/assets/js/auth.js',
@@ -33,6 +35,7 @@ const STATIC_ASSETS = [
     'frontend/assets/js/medical-aid.js',
     'frontend/assets/js/nursing.js',
     'frontend/assets/js/offline-queue.js',
+    'frontend/assets/js/offline-page.js',
     'frontend/assets/js/pharmacy.js',
     'frontend/assets/js/reception.js',
     'frontend/assets/js/reception-workspace.js',

@@ -43,6 +43,10 @@ so the shell and static assets are available for the offline fallback.
 
 ## Manual test
 
+Manual status: manual test run locally: not yet run. The automated checks below
+have been run, but the browser-only sequence requires the presentation user to
+operate XAMPP and the staff UI.
+
 1. Import the idempotency migration, start Apache and MySQL, sign in as a
    receptionist, and open
    `http://localhost/hospital-system/frontend/reception/index.php`.
@@ -61,3 +65,29 @@ so the shell and static assets are available for the offline fallback.
    before stopping Apache. Submit an assessment while disconnected, restore
    the server, and confirm the queue syncs once. No nursing decisions or other
    clinical actions are queued.
+7. Stop MySQL while Apache remains running, submit another eligible Reception
+   registration, and verify it is not reported as saved. The banner should show
+   the hospital server unavailable state and provide Reload page. It must remain
+   in the queue only if the browser could not reach the server, not when MySQL
+   is reachable but the API returns a 503.
+8. Restore MySQL and sign in again if the 30-minute session expired or the page
+   was redirected to login. Replay must remain paused until the same staff user
+   signs in. It must not replay queued data as another account.
+9. Open the queue after one successful replay and verify the item is marked
+   Synced successfully. Reload once and verify the server does not create a
+   duplicate record.
+10. Confirm sign out is explicit and warned. When unsynced drafts exist, sign
+    out must ask for confirmation and explain that drafts will be cleared. After
+    confirming, the queue and lookup caches must be empty.
+
+## Verification scope
+
+- Queue allow-list: `/api/reception/patients` and
+  `/api/nursing/visits/{id}/assessment` only.
+- Not queued: login, logout, payments, dispensing, stock, prescriptions,
+  referrals, testing, therapy, visits, and all other POST actions.
+- Replay: the same UUID and endpoint sent twice must return or create one
+  resource. `20261110_offline_idempotency.sql` creates `api_idempotency` and
+  should be the final migration in a fresh-database sequence.
+- Session: session expiry pauses replay and requires the same staff account to
+  sign in before the IndexedDB owner check permits replay.

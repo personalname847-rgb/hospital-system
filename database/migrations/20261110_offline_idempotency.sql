@@ -1,7 +1,7 @@
 -- Idempotency records for safe replay of offline reception and nursing requests.
 -- Run once against an existing, valid hospital_system database.
 
-CREATE TABLE api_idempotency (
+CREATE TABLE IF NOT EXISTS api_idempotency (
     user_id INT UNSIGNED NOT NULL,
     endpoint VARCHAR(100) NOT NULL,
     idempotency_key CHAR(36) NOT NULL,
