@@ -35,6 +35,34 @@
         element.classList.remove('error', 'success');
     }
 
+    function setupRootDatabaseWarning() {
+        const warning = document.querySelector('[data-root-database-warning]');
+        const dismissButton = warning
+            ? warning.querySelector('[data-dismiss-root-database-warning]')
+            : null;
+        if (!warning || !dismissButton) return;
+
+        const storageKey = 'carebridge-root-database-warning-dismissed';
+        try {
+            if (window.sessionStorage.getItem(storageKey) === 'dismissed') {
+                warning.hidden = true;
+            }
+        } catch (error) {
+            showMessage('This warning cannot be dismissed because session storage is unavailable.');
+            return;
+        }
+
+        dismissButton.addEventListener('click', () => {
+            try {
+                window.sessionStorage.setItem(storageKey, 'dismissed');
+            } catch (error) {
+                showMessage('This warning cannot be dismissed because session storage is unavailable.');
+                return;
+            }
+            warning.hidden = true;
+        });
+    }
+
     async function requireAdminSession() {
         const { response, payload } = await request('/api/auth/me');
         if (response.status === 401) {
@@ -625,6 +653,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
+        setupRootDatabaseWarning();
         setupLogout();
         try {
             const allowed = await requireAdminSession();

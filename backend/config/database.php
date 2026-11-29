@@ -18,23 +18,24 @@ function getDatabaseSettings(): array
         return is_string($value) && $value !== '' ? $value : null;
     };
 
-    $host = $environment('HOSPITAL_DB_HOST')
-        ?: ($local['host'] ?? '127.0.0.1');
-    $port = $environment('HOSPITAL_DB_PORT')
-        ?: ($local['port'] ?? '3306');
-    $database = $environment('HOSPITAL_DB_NAME')
-        ?: ($local['database'] ?? 'hospital_system');
-    $username = $environment('HOSPITAL_DB_USER')
-        ?: ($local['user'] ?? 'root');
-    $password = $environment('HOSPITAL_DB_PASSWORD')
-        ?? ($local['password'] ?? '');
+    $setting = static function (
+        string $key,
+        string $environmentName,
+        string $default
+    ) use ($local, $environment): string {
+        if (array_key_exists($key, $local) && is_scalar($local[$key])) {
+            return (string) $local[$key];
+        }
+
+        return $environment($environmentName) ?? $default;
+    };
 
     return [
-        'host' => (string) $host,
-        'port' => (string) $port,
-        'database' => (string) $database,
-        'user' => (string) $username,
-        'password' => (string) $password,
+        'host' => $setting('host', 'HOSPITAL_DB_HOST', '127.0.0.1'),
+        'port' => $setting('port', 'HOSPITAL_DB_PORT', '3306'),
+        'database' => $setting('database', 'HOSPITAL_DB_NAME', 'hospital_system'),
+        'user' => $setting('user', 'HOSPITAL_DB_USER', 'root'),
+        'password' => $setting('password', 'HOSPITAL_DB_PASSWORD', ''),
     ];
 }
 

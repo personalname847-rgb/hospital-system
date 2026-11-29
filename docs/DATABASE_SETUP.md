@@ -1,8 +1,41 @@
 # Database setup
 
-This is an academic prototype. The local demo account may remain `root` with an empty password on a private XAMPP machine. Shared or presentation machines should use a dedicated restricted account.
+This is an academic prototype. The existing demo default remains `root` with an empty password; this guide does not change it automatically. For a presentation machine, use a dedicated restricted application account.
 
-## Migration import order
+## 1. Create the restricted application account in phpMyAdmin
+
+1. Start Apache and MySQL in the XAMPP Control Panel, then open phpMyAdmin.
+2. Sign in as `root` or another MySQL administrator and open the **SQL** tab.
+3. Paste and run the following statements. Replace `<choose-a-strong-password>` with a strong password of your own before running the SQL; do not keep the angle-bracket placeholder.
+
+   ```sql
+   CREATE USER 'carebridge'@'localhost' IDENTIFIED BY '<choose-a-strong-password>';
+   GRANT SELECT, INSERT, UPDATE, DELETE ON hospital_system.* TO 'carebridge'@'localhost';
+   FLUSH PRIVILEGES;
+   ```
+
+4. Confirm phpMyAdmin reports that the statements completed successfully.
+
+## 2. Configure the application
+
+1. Copy `backend/config/local.example.php` to `backend/config/local.php`.
+2. In `backend/config/local.php`, set `host` to `127.0.0.1`, `port` to `3306`, `database` to `hospital_system`, `user` to `carebridge`, and `password` to the password you chose.
+3. Save the file. `backend/config/local.php` is gitignored; do not commit it or share its password.
+4. Reload the application and sign in as a system administrator. The root/empty-password warning should disappear automatically when the application connects as `carebridge`.
+
+Database settings are resolved in this order: `backend/config/local.php`, then non-empty `HOSPITAL_DB_*` environment variables, then the existing defaults. The default remains unchanged until you create `local.php` or set environment variables.
+
+## 3. Check the connection
+
+Open `http://localhost/hospital-system/backend/index.php?route=/api/health` in the same browser session where you are signed in as a system administrator. The response includes `data.connected_as`, for example `carebridge (restricted)` or `root (not recommended)`. This field is omitted for unauthenticated users and other roles. It never includes a password.
+
+The administrator warning is shown only when the actual MySQL account is `root` and the configured password is empty. **I understand, demo machine** dismisses it for the current browser tab/session only; the choice is stored in `sessionStorage`, not permanently. It does not change the database account or configuration.
+
+## 4. Runtime privileges and migrations
+
+The application runtime uses `SELECT`, `INSERT`, `UPDATE`, and `DELETE`; it does not create, alter, or drop tables. The health/admin schema check reads `information_schema.COLUMNS`, which is available for this schema with the account's existing `SELECT` grant. No additional privilege is needed for normal application use.
+
+Run the schema imports and migrations as `root` or another MySQL administrator in phpMyAdmin. The restricted `carebridge` account is sufficient to run the application, but it is not intended for migrations. If MySQL reports a permission error, verify the `carebridge` account/host and that the grant targets `hospital_system.*`; do not grant runtime DDL privileges.
 
 Import `database/hosp.sql` first. Then import these migrations once, in order:
 
@@ -22,48 +55,12 @@ Import `database/hosp.sql` first. Then import these migrations once, in order:
 14. `20261129_specialist_acceptance_compat.sql`
 15. `20261129_specialist_accepted_at_guard.sql`
 
-Import migrations using root or another MySQL administrator account in phpMyAdmin or the MySQL client. The restricted application account described below is enough to run the app but should not be used to import schema migrations.
+## 5. Optional: set a password for XAMPP's root account
 
-## Create the restricted Windows XAMPP account
-
-Open phpMyAdmin, select or open the SQL tab, and run:
-
-```sql
-CREATE USER 'carebridge'@'localhost' IDENTIFIED BY '<choose-a-password>';
-GRANT SELECT, INSERT, UPDATE, DELETE ON hospital_system.* TO 'carebridge'@'localhost';
-FLUSH PRIVILEGES;
-```
-
-Replace `<choose-a-password>` with a local password known only to the presentation setup. Do not commit or paste that password into tracked files.
-
-## Configure the application
-
-1. Copy `backend/config/local.example.php` to `backend/config/local.php`.
-2. Set `host`, `port`, `database`, `user`, and `password` in `backend/config/local.php`.
-3. For the restricted account, use `carebridge` as `user` and the password chosen above.
-4. Restart Apache after changing local PHP configuration.
-
-`backend/config/local.php` is gitignored. Environment variables remain supported as fallbacks:
-
-- `HOSPITAL_DB_HOST`
-- `HOSPITAL_DB_PORT`
-- `HOSPITAL_DB_NAME`
-- `HOSPITAL_DB_USER`
-- `HOSPITAL_DB_PASSWORD`
-
-Environment values take precedence over local.php values. The local config takes precedence over the demo defaults.
-
-The admin dashboard warning disappears when the resolved database user is not `root`. It remains only when the resolved user is `root` and the password is empty.
-
-## Health check
-
-Open:
-
-```text
-/backend/index.php?route=/api/health
-```
-
-The response includes `schema_outdated` and `missing_schema`. For missing migrations, import the listed migration from phpMyAdmin or the MySQL client using an administrator account.
+1. In phpMyAdmin, open **User accounts**, find `root` for `localhost`, choose **Change password**, and set a strong password.
+2. Check `C:\xampp\phpMyAdmin\config.inc.php`. If phpMyAdmin uses `$cfg['Servers'][$i]['auth_type'] = 'config'`, update its configured root password there or phpMyAdmin may report an access-denied error. Keep that local XAMPP file private and do not copy the password into this repository.
+3. If phpMyAdmin uses `auth_type = 'cookie'`, it asks for the password at sign-in; you generally do not need to store it in `config.inc.php`.
+4. The application's existing default is still `root` with an empty password. Changing the MySQL root password without configuring `local.php` or environment variables for the application will make that default connection fail. Use the `carebridge` account for the app and root/admin credentials only for imports and maintenance.
 
 ## Optional fictional dashboard data
 

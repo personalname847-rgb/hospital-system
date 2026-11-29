@@ -252,6 +252,7 @@ function dispatchApiRequest(string $method, string $path): void
     if (strpos($path, '/api/medical-aid') === 0) {
         handleMedicalAidApi($method, $path);
     } elseif ($path === '/api/health') {
+        $connectedAs = null;
         try {
             $database = getDatabaseConnection();
             $database->query('SELECT 1')->fetchColumn();
@@ -267,6 +268,21 @@ function dispatchApiRequest(string $method, string $path): void
                 'column_name' => 'accepted_at',
             ]);
             $specialistAcceptedAtMissing = (int) $schemaStatement->fetchColumn() === 0;
+            $authenticatedUser = getAuthenticatedUser($database);
+            if (
+                $authenticatedUser !== null
+                && $authenticatedUser['role_name'] === 'system_administrator'
+            ) {
+                $databaseAccount = (string) $database->query('SELECT CURRENT_USER()')->fetchColumn();
+                $databaseUsername = explode('@', $databaseAccount, 2)[0];
+                if (strcasecmp($databaseUsername, 'root') === 0) {
+                    $connectedAs = 'root (not recommended)';
+                } elseif (strcasecmp($databaseUsername, 'carebridge') === 0) {
+                    $connectedAs = 'carebridge (restricted)';
+                } else {
+                    $connectedAs = $databaseUsername;
+                }
+            }
         } catch (PDOException $exception) {
             error_log('Database health check failed: ' . $exception->getMessage());
             jsonError(
@@ -283,17 +299,19 @@ function dispatchApiRequest(string $method, string $path): void
             );
         }
 
-        jsonSuccess(
-            'Backend and database are available.',
-            [
-                'status' => 'ok',
-                'database' => 'connected',
-                'schema_outdated' => $specialistAcceptedAtMissing,
-                'missing_schema' => $specialistAcceptedAtMissing
-                    ? ['specialist_referrals.accepted_at']
-                    : [],
-            ]
-        );
+        $healthData = [
+            'status' => 'ok',
+            'database' => 'connected',
+            'schema_outdated' => $specialistAcceptedAtMissing,
+            'missing_schema' => $specialistAcceptedAtMissing
+                ? ['specialist_referrals.accepted_at']
+                : [],
+        ];
+        if ($connectedAs !== null) {
+            $healthData['connected_as'] = $connectedAs;
+        }
+
+        jsonSuccess('Backend and database are available.', $healthData);
     }
 
     $handlers = [
