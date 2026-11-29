@@ -225,7 +225,7 @@
     }
 
     function dashboardForRole(role) {
-        if (role === 'system_administrator') return 'frontend/admin/dashboard.php';
+        if (role === 'system_administrator') return 'frontend/dashboard.php';
         if (role === 'receptionist') return 'frontend/reception/index.php';
         if (role === 'nurse') return 'frontend/nursing/index.php';
         if (role === 'general_doctor') return 'frontend/doctor/index.php';
@@ -244,7 +244,7 @@
 
     async function dashboardData(route, options = {}) {
         const controller = new AbortController();
-        const timeout = window.setTimeout(() => controller.abort(), 10000);
+        const timeout = window.setTimeout(() => controller.abort(), 7000);
         let result;
         try {
             result = await request(route, {
@@ -271,8 +271,8 @@
         return { label, value: String(value), detail };
     }
 
-    function unavailableCard(label, detail) {
-        return countCard(label, 'Unavailable', detail);
+    function unavailableCard(label, detail, retry) {
+        return { ...countCard(label, 'Unavailable', detail), retry };
     }
 
     function todayDate() {
@@ -284,31 +284,208 @@
         ].join('-');
     }
 
+    function requiredCount(value) {
+        if (value === null || value === '' || typeof value === 'boolean') {
+            throw new Error('A dashboard count was not returned.');
+        }
+        const count = Number(value);
+        if (!Number.isSafeInteger(count) || count < 0) {
+            throw new Error('A dashboard count was not returned.');
+        }
+        return count;
+    }
+
+    function requiredStatCount(data, key) {
+        if (!data || !data.stats || !Object.prototype.hasOwnProperty.call(data.stats, key)) {
+            throw new Error('A dashboard count was not returned.');
+        }
+        return requiredCount(data.stats[key]);
+    }
+
+    function requiredStatAmount(data, key) {
+        if (!data || !data.stats || !Object.prototype.hasOwnProperty.call(data.stats, key)) {
+            throw new Error('A dashboard amount was not returned.');
+        }
+        const value = data.stats[key];
+        if (value === null || value === '' || typeof value === 'boolean') {
+            throw new Error('A dashboard amount was not returned.');
+        }
+        const amount = Number(value);
+        if (!Number.isFinite(amount) || amount < 0) {
+            throw new Error('A dashboard amount was not returned.');
+        }
+        return amount;
+    }
+
+    function adminDashboardCard(definition, results, loaders) {
+        const failedSource = definition.sources.find(
+            (source) => !results[source] || results[source].error
+        );
+        if (failedSource) {
+            return unavailableCard(
+                definition.label,
+                'Dashboard data unavailable. Retry this card.',
+                async () => {
+                    const refreshed = { ...results };
+                    for (const source of definition.sources) {
+                        refreshed[source] = { data: await loaders[source]() };
+                    }
+                    return adminDashboardCard(definition, refreshed, loaders);
+                }
+            );
+        }
+
+        try {
+            const data = {};
+            definition.sources.forEach((source) => {
+                data[source] = results[source].data;
+            });
+            const value = definition.value(data);
+            if (value === null || value === undefined || value === '') {
+                throw new Error('A dashboard value was not returned.');
+            }
+            return countCard(definition.label, value, definition.detail);
+        } catch (error) {
+            return unavailableCard(
+                definition.label,
+                'Dashboard data unavailable. Retry this card.',
+                async () => {
+                    const refreshed = { ...results };
+                    for (const source of definition.sources) {
+                        refreshed[source] = { data: await loaders[source]() };
+                    }
+                    return adminDashboardCard(definition, refreshed, loaders);
+                }
+            );
+        }
+    }
+
+    async function adminRoleSummary() {
+        const today = todayDate();
+        const loaders = {
+            staff: () => dashboardData('/api/admin/users'),
+            reports: () => dashboardData('/api/admin/reports', {
+                query: { from: today, to: today },
+            }),
+            reception: () => dashboardData('/api/reception/dashboard'),
+            nursing: () => dashboardData('/api/nursing/dashboard'),
+            billing: () => dashboardData('/api/billing/dashboard', {
+                query: { from: today, to: today },
+            }),
+        };
+        const definitions = [
+            {
+                label: 'Staff accounts',
+                detail: 'Listed staff accounts; existing API caps the list at 200',
+                sources: ['staff'],
+                value: ({ staff }) => {
+                    if (!Array.isArray(staff.users)) {
+                        throw new Error('Staff account data was not returned.');
+                    }
+                    if (staff.users.length >= 200) {
+                        throw new Error('The staff account list may be truncated.');
+                    }
+                    return staff.users.length;
+                },
+            },
+            {
+                label: 'Active patients today',
+                detail: 'Distinct patients with a visit today',
+                sources: ['reports'],
+                value: ({ reports }) => {
+                    if (!Array.isArray(reports.patients_per_day)) {
+                        throw new Error('Patient report data was not returned.');
+                    }
+                    return reports.patients_per_day.reduce(
+                        (total, row) => total + requiredCount(row.patient_count),
+                        0
+                    );
+                },
+            },
+            {
+                label: 'Registered visits',
+                detail: 'Visits not yet through reception',
+                sources: ['reception'],
+                value: ({ reception }) => requiredCount(
+                    requiredStatCount(reception, 'waiting_for_processing')
+                        - requiredStatCount(reception, 'awaiting_ticket_payment')
+                ),
+            },
+            {
+                label: 'Awaiting ticket payment',
+                detail: 'Visits at the initial payment point',
+                sources: ['reception'],
+                value: ({ reception }) => requiredStatCount(
+                    reception,
+                    'awaiting_ticket_payment'
+                ),
+            },
+            {
+                label: 'Awaiting nursing',
+                detail: 'Visits transferred to nursing',
+                sources: ['reception'],
+                value: ({ reception }) => requiredStatCount(
+                    reception,
+                    'transferred_to_nursing'
+                ),
+            },
+            {
+                label: 'Awaiting tests',
+                detail: 'Visits in the testing workflow',
+                sources: ['nursing'],
+                value: ({ nursing }) => requiredStatCount(nursing, 'awaiting_tests'),
+            },
+            {
+                label: 'Awaiting doctor',
+                detail: 'Visits ready for doctor review',
+                sources: ['nursing'],
+                value: ({ nursing }) => requiredStatCount(nursing, 'awaiting_doctor'),
+            },
+            {
+                label: 'Awaiting payment',
+                detail: 'Excludes initial ticket payments',
+                sources: ['billing', 'reception'],
+                value: ({ billing, reception }) => requiredCount(
+                    requiredStatCount(billing, 'awaiting_payment_visits')
+                        - requiredStatCount(reception, 'awaiting_ticket_payment')
+                ),
+            },
+            {
+                label: 'Outstanding bills',
+                detail: 'Bills with a remaining balance',
+                sources: ['billing'],
+                value: ({ billing }) => requiredStatCount(billing, 'outstanding_bills'),
+            },
+            {
+                label: 'Payments received today',
+                detail: 'Approved payment total',
+                sources: ['billing'],
+                value: ({ billing }) => requiredStatAmount(
+                    billing,
+                    'payments_received'
+                ).toFixed(2),
+            },
+        ];
+        const results = {};
+        await Promise.all(Object.entries(loaders).map(async ([source, load]) => {
+            try {
+                results[source] = { data: await load() };
+            } catch (error) {
+                results[source] = { error };
+            }
+        }));
+
+        return {
+            cards: definitions.map((definition) =>
+                adminDashboardCard(definition, results, loaders)
+            ),
+            focus: 'Counts come from existing staff, visit and billing records. Low-stock counts are not shown because no stock threshold is configured.',
+        };
+    }
+
     async function roleSummary(role) {
         if (role === 'system_administrator') {
-            const today = todayDate();
-            const data = await dashboardData('/api/admin/reports', {
-                query: { from: today, to: today },
-            });
-            const todaysRegistrations = (data.patients_per_day || []).reduce(
-                (total, row) => total + Number(row.patient_count || 0),
-                0
-            );
-            const paymentsToday = (data.revenue_by_date || []).reduce(
-                (total, row) => total + Number(row.revenue || 0),
-                0
-            );
-            return {
-                cards: [
-                    countCard('Patient registrations today', todaysRegistrations, 'Arrivals recorded today'),
-                    countCard('Specialist referrals', data.specialist_referrals || 0, 'Created today'),
-                    countCard('Outside referrals', data.outside_referrals || 0, 'Created today'),
-                    countCard('Payments today', paymentsToday.toFixed(2), 'Approved payment total'),
-                ],
-                focus: todaysRegistrations === 0
-                    ? 'No patient arrivals have been recorded today.'
-                    : `${todaysRegistrations} patient arrival${todaysRegistrations === 1 ? '' : 's'} recorded today.`,
-            };
+            return adminRoleSummary();
         }
 
         if (role === 'receptionist') {
@@ -344,20 +521,7 @@
         }
 
         if (role === 'general_doctor') {
-            let data;
-            try {
-                data = await dashboardData('/api/doctor/dashboard');
-            } catch (error) {
-                return {
-                    cards: [
-                        unavailableCard('Awaiting consultation', 'Doctor dashboard data unavailable'),
-                        unavailableCard('Awaiting test results', 'Doctor dashboard data unavailable'),
-                        unavailableCard('Consultations today', 'Doctor dashboard data unavailable'),
-                        unavailableCard('Pending specialist referrals', 'Specialist referral data unavailable'),
-                    ],
-                    focus: 'Doctor dashboard data is temporarily unavailable. Open the module to retry.',
-                };
-            }
+            const data = await dashboardData('/api/doctor/dashboard');
             const stats = data.stats || {};
             return {
                 cards: [
@@ -392,21 +556,9 @@
         }
 
         if (role === 'resident_specialist' || role === 'locum_specialist') {
-            let data;
-            try {
-                data = await dashboardData('/api/specialists/referrals', {
-                    query: { status: 'active' },
-                });
-            } catch (error) {
-                return {
-                    cards: [
-                        unavailableCard('Assigned referrals', 'Specialist referral data unavailable'),
-                        unavailableCard('Awaiting acceptance', 'Specialist referral data unavailable'),
-                        unavailableCard('Accepted referrals', 'Specialist referral data unavailable'),
-                    ],
-                    focus: 'Specialist referral data is temporarily unavailable. Other modules remain accessible.',
-                };
-            }
+            const data = await dashboardData('/api/specialists/referrals', {
+                query: { status: 'active' },
+            });
             const referrals = data.referrals || [];
             const pending = referrals.filter((referral) => {
                 const details = referral.details || {};
@@ -531,14 +683,8 @@
         grid.replaceChildren();
         (summary.cards || []).forEach((card, index) => {
             const article = document.createElement('article');
-            article.className = 'stat-card';
-            const label = document.createElement('p');
-            label.textContent = card.label;
-            const value = document.createElement('strong');
-            value.textContent = String(card.value);
-            const detail = document.createElement('span');
-            detail.textContent = card.detail;
-            article.append(label, value, detail);
+            article.dataset.dashboardCard = String(index);
+            renderSummaryCard(article, card);
             grid.appendChild(article);
         });
         grid.setAttribute('aria-busy', 'false');
@@ -554,35 +700,177 @@
         focus.append(icon, message, context);
     }
 
+    function renderSummaryCard(article, card) {
+        article.replaceChildren();
+        article.className = 'stat-card';
+        const label = document.createElement('p');
+        label.textContent = card.label;
+        const value = document.createElement('strong');
+        value.textContent = String(card.value);
+        const detail = document.createElement('span');
+        detail.textContent = card.detail;
+        article.append(label, value, detail);
+
+        if (typeof card.retry !== 'function') return;
+
+        article.classList.add('is-unavailable');
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'button button-outline dashboard-card-retry';
+        retry.textContent = 'Retry';
+        retry.addEventListener('click', async () => {
+            retry.disabled = true;
+            retry.textContent = 'Retrying…';
+            try {
+                renderSummaryCard(article, await card.retry());
+            } catch (error) {
+                retry.disabled = false;
+                retry.textContent = 'Retry';
+                detail.textContent = 'Still unavailable. Retry again.';
+            }
+        });
+        article.appendChild(retry);
+    }
+
+    function unavailableRoleSummary(role) {
+        const roleCardLabels = {
+            receptionist: [
+                'Arrivals today',
+                'Waiting for processing',
+                'Awaiting ticket payment',
+                'Transferred to nursing',
+            ],
+            nurse: [
+                'Awaiting assessment',
+                'Currently being assessed',
+                'Urgent patients',
+                'Awaiting doctor',
+            ],
+            general_doctor: [
+                'Awaiting consultation',
+                'Awaiting test results',
+                'Consultations today',
+                'Pending specialist referrals',
+            ],
+            cashier: [
+                'Outstanding bills',
+                'Visits awaiting payment',
+                'Partially paid bills',
+                'Payments received today',
+            ],
+            resident_specialist: [
+                'Assigned referrals',
+                'Awaiting acceptance',
+                'Accepted referrals',
+            ],
+            locum_specialist: [
+                'Assigned referrals',
+                'Awaiting acceptance',
+                'Accepted referrals',
+            ],
+            testing_desk_clerk: [
+                'Awaiting routing / work',
+                'In progress',
+                'Completed',
+            ],
+            laboratory_technician: [
+                'Awaiting routing / work',
+                'In progress',
+                'Completed',
+            ],
+            radiographer: [
+                'Awaiting routing / work',
+                'In progress',
+                'Completed',
+            ],
+            cardiac_technician: [
+                'Awaiting routing / work',
+                'In progress',
+                'Completed',
+            ],
+            emergency_doctor: [
+                'Emergency visits in progress',
+                'Emergency doctors on shift',
+                'Emergency nurses on shift',
+            ],
+            emergency_nurse: [
+                'Emergency visits in progress',
+                'Emergency doctors on shift',
+                'Emergency nurses on shift',
+            ],
+            therapist: [
+                'Active referrals',
+                'Completed referrals',
+                'Total referrals',
+            ],
+            pharmacist: [
+                'Visits awaiting pharmacy',
+                'Emergency visits',
+                'Medication-only visits',
+            ],
+            medical_aid_officer: [
+                'Active insurers',
+                'Verified memberships',
+                'Pending claims',
+                'Rejected claims',
+            ],
+            system_administrator: [
+                'Staff accounts',
+                'Active patients today',
+                'Registered visits',
+                'Awaiting ticket payment',
+                'Awaiting nursing',
+                'Awaiting tests',
+                'Awaiting doctor',
+                'Awaiting payment',
+                'Outstanding bills',
+                'Payments received today',
+            ],
+        };
+        const labels = roleCardLabels[role] || ['Workspace'];
+
+        return {
+            cards: labels.map((label, index) => unavailableCard(
+                label,
+                'Dashboard data unavailable. Retry this card.',
+                async () => {
+                    const refreshed = await roleSummary(role);
+                    if (!refreshed.cards[index]) {
+                        throw new Error('This dashboard card could not be refreshed.');
+                    }
+                    return refreshed.cards[index];
+                }
+            )),
+            focus: 'Dashboard data is unavailable. Use Retry on an unavailable card.',
+        };
+    }
+
+    let dashboardSummaryRequestId = 0;
+
     async function loadDashboardSummary(user) {
         const grid = document.querySelector('[data-dashboard-summary]');
-        const focus = document.querySelector('[data-dashboard-focus]');
+        const requestId = ++dashboardSummaryRequestId;
         grid.setAttribute('aria-busy', 'true');
+        const timeout = window.setTimeout(() => {
+            if (dashboardSummaryRequestId !== requestId) return;
+            dashboardSummaryRequestId += 1;
+            renderSummary(unavailableRoleSummary(user.role.name));
+        }, 8000);
         try {
-            renderSummary(await roleSummary(user.role.name));
+            const summary = await roleSummary(user.role.name);
+            if (dashboardSummaryRequestId !== requestId) return;
+            renderSummary(summary);
         } catch (error) {
-            grid.replaceChildren();
-            grid.setAttribute('aria-busy', 'false');
-            const state = document.createElement('div');
-            state.className = 'dashboard-summary-error';
-            const text = document.createElement('p');
-            text.textContent = error.message && error.message.startsWith('Dashboard data took too long')
-                ? error.message
-                : 'Dashboard totals could not be loaded. Check your connection and try again.';
-            const retry = document.createElement('button');
-            retry.type = 'button';
-            retry.className = 'button button-outline';
-            retry.textContent = 'Retry';
-            retry.addEventListener('click', () => loadDashboardSummary(user));
-            state.append(text, retry);
-            grid.appendChild(state);
-            focus.replaceChildren();
-            const message = document.createElement('strong');
-            message.textContent = 'Current queue totals are unavailable.';
-            focus.appendChild(message);
+            if (dashboardSummaryRequestId !== requestId) return;
+            renderSummary(unavailableRoleSummary(user.role.name));
             if (window.CareBridgeToast) {
-                window.CareBridgeToast.show(text.textContent, 'error');
+                window.CareBridgeToast.show(
+                    'Dashboard totals could not be loaded. Retry an unavailable card.',
+                    'error'
+                );
             }
+        } finally {
+            window.clearTimeout(timeout);
         }
     }
 
@@ -601,6 +889,10 @@
             document.getElementById('header-user-role').textContent = user.role.name.replaceAll('_', ' ');
             document.getElementById('user-avatar').textContent = initials(user.display_name);
             document.body.dataset.role = user.role.name;
+            const adminModuleLinks = document.querySelector('[data-admin-module-links]');
+            if (adminModuleLinks) {
+                adminModuleLinks.hidden = user.role.name !== 'system_administrator';
+            }
             document.querySelectorAll('.admin-only').forEach((link) => {
                 link.hidden = user.role.name !== 'system_administrator';
             });

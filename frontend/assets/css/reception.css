@@ -90,7 +90,7 @@
 @media (max-width: 720px) {
     .reception-welcome { align-items: flex-start; }
     .reception-date { padding: var(--space-2) var(--space-2); }
-    .reception-search-form { align-items: stretch; flex-direction: column; padding: var(--space-3); }
+    .reception-search-form { align-items: center; flex-direction: row; padding: var(--space-3); }
     .reception-search-form > .button { width: 100%; }
     .reception-dashboard-grid { grid-template-columns: 1fr; }
     .reception-overview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }

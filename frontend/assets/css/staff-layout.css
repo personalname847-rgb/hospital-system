@@ -16,6 +16,7 @@
 .staff-layout .sidebar-caption,
 .staff-layout .sidebar-bottom { flex: 0 0 auto; }
 .staff-layout .side-nav {
+    position: relative;
     display: flex;
     min-height: 0;
     flex: 1 1 auto;
@@ -89,7 +90,12 @@
     text-transform: uppercase;
 }
 .staff-layout .side-link { gap: var(--space-2); }
-.staff-layout .side-link { min-width: 0; white-space: nowrap; }
+.staff-layout .side-link {
+    min-width: 0;
+    min-height: 44px;
+    padding-block: var(--space-2);
+    white-space: normal;
+}
 .staff-layout .side-link-icon {
     display: inline-flex;
     width: 20px;
@@ -101,16 +107,25 @@
     width: auto;
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.staff-layout .side-nav.has-scroll-overflow::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 22px;
+    background: linear-gradient(transparent, var(--color-white));
+    content: "";
+    pointer-events: none;
 }
 .staff-layout .carebridge-sidebar--compact .side-nav { gap: var(--space-1); }
 .staff-layout .carebridge-sidebar--compact .sidebar-group-title { display: none; }
 .staff-sidebar-toggle {
     display: inline-flex;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     flex: 0 0 auto;
     flex-direction: column;
     align-items: center;
@@ -121,6 +136,8 @@
     border-radius: var(--radius-md);
     background: var(--color-white);
     color: var(--color-brand-teal);
+    appearance: none;
+    box-shadow: none;
     cursor: pointer;
     transition: border-color .18s ease, background .18s ease;
 }
@@ -165,8 +182,8 @@
         top: 21px;
         right: 17px;
         display: grid;
-        width: 34px;
-        height: 34px;
+        width: 44px;
+        height: 44px;
         place-items: center;
         border: 1px solid var(--color-border-soft);
         border-radius: var(--radius-md);

@@ -64,3 +64,19 @@ Open:
 ```
 
 The response includes `schema_outdated` and `missing_schema`. For missing migrations, import the listed migration from phpMyAdmin or the MySQL client using an administrator account.
+
+## Optional fictional dashboard data
+
+`database/demo_seed.sql` adds a small set of clearly labelled fictional DEMO
+patients, visits at different statuses, a bill, an approved demo payment, and
+a prescription. It is not run automatically. Import it only after the schema,
+migrations, DEMO medicine/fee catalogue, and at least one active staff account
+are present. The staff account supplies the required prescription author; the
+seed creates no users, passwords, or credentials.
+
+To remove only records created for these DEMO patient numbers, import
+`database/clear_demo.sql`. It removes their prescription items and records,
+payments, bill items and bills, visits, and patient rows. It does not remove
+staff accounts, the shared DEMO catalogue, or other patient data. Cleanup uses
+the seed's exact DEMO markers and preserves visits or patients that have gained
+other records (for example audit history, assessments, or dispensing activity).
