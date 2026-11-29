@@ -49,6 +49,14 @@
     }
     let mobileOpen = false;
 
+    function updateNavigationOverflow() {
+        if (!navigation) return;
+        navigation.classList.toggle(
+            'has-scroll-overflow',
+            navigation.scrollHeight > navigation.clientHeight + 1
+        );
+    }
+
     function render() {
         const isMobile = mobileQuery.matches;
         const isOpen = isMobile ? mobileOpen : !desktopCollapsed;
@@ -59,6 +67,7 @@
         toggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
         sidebar.setAttribute('aria-hidden', String(isMobile && !mobileOpen));
         sidebar.inert = isMobile && !mobileOpen;
+        window.requestAnimationFrame(updateNavigationOverflow);
     }
 
     function closeDrawer(returnFocus = true) {
@@ -96,5 +105,6 @@
         mobileOpen = false;
         render();
     });
+    window.addEventListener('resize', updateNavigationOverflow);
     render();
 })();

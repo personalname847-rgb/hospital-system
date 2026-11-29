@@ -301,29 +301,7 @@
     scroll-margin-top: calc(var(--carebridge-header-height) + var(--space-4));
 }
 
-.layout-sidebar-toggle {
-    display: inline-grid;
-    width: 36px;
-    height: 36px;
-    flex: 0 0 auto;
-    place-items: center;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-white);
-    color: var(--color-brand-teal);
-    cursor: pointer;
-    font-size: var(--font-16);
-}
-
-.layout-sidebar-toggle:hover {
-    border-color: var(--color-faint);
-    background: var(--color-canvas);
-}
-
-.layout-sidebar-toggle:focus-visible {
-    outline: 3px solid var(--color-focus-ring);
-    outline-offset: 2px;
-}
+.layout-sidebar-toggle { display: none !important; }
 
 .dashboard-layout.sidebar-collapsed {
     --carebridge-sidebar-width: var(--carebridge-sidebar-collapsed-width);

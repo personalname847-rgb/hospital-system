@@ -10,6 +10,7 @@ $database = $context['database'];
 $admin = $context['user'];
 $staff = $admin;
 $basePath = $context['base_path'];
+$databaseSettings = getDatabaseSettings();
 $workspaceTitle = 'Overview';
 $workspaceModuleLabel = 'Administration';
 $workspaceModuleHref = $basePath . '/frontend/admin/dashboard.php';
@@ -47,18 +48,26 @@ try {
     );
     $recentStatement->execute();
     $recentUsers = $recentStatement->fetchAll();
+    $currentDatabaseUser = (string) $database->query('SELECT CURRENT_USER()')->fetchColumn();
 } catch (PDOException $exception) {
     error_log('Unable to load administrator dashboard: ' . $exception->getMessage());
     http_response_code(503);
     exit('The administration dashboard is temporarily unavailable.');
 }
 
+<<<<<<< HEAD
+$connectedDatabaseUser = explode('@', $currentDatabaseUser, 2)[0];
+$rootDatabaseWarning = strcasecmp($connectedDatabaseUser, 'root') === 0
+    && $databaseSettings['password'] === '';
+$missingMigrations = [];
+=======
 $databaseSettings = getDatabaseSettings();
 $dbUser = $databaseSettings['user'];
 $dbPassword = $databaseSettings['password'];
 $rootDatabaseWarning = $dbUser === 'root' && $dbPassword === '';
 $missingSchemaUpdates = [];
 $schemaCheckFailed = false;
+>>>>>>> d32c08c22217917abe5754a303323921d11a521d
 try {
     $missingSchemaUpdates = getMissingSchemaUpdates($database);
 } catch (PDOException $exception) {
@@ -113,8 +122,9 @@ $escape = static function ($value): string {
 
                 <div class="admin-notice" data-admin-message role="status" aria-live="polite" hidden></div>
                 <?php if ($rootDatabaseWarning): ?>
-                    <div class="admin-notice error" role="alert">
-                        Database warning: the application is connected as root with an empty password. Configure a dedicated MySQL account using <code>docs/DATABASE_SETUP.md</code>.
+                    <div class="admin-notice error" data-root-database-warning role="alert">
+                        <span>Database warning: the application is connected as root with an empty password. Configure a dedicated MySQL account using <code>docs/DATABASE_SETUP.md</code>.</span>
+                        <button type="button" data-dismiss-root-database-warning>I understand, demo machine</button>
                     </div>
                 <?php endif; ?>
                 <?php if ($schemaCheckFailed): ?>

@@ -253,9 +253,40 @@ function dispatchApiRequest(string $method, string $path): void
     if (strpos($path, '/api/medical-aid') === 0) {
         handleMedicalAidApi($method, $path);
     } elseif ($path === '/api/health') {
+        $connectedAs = null;
         try {
             $database = getDatabaseConnection();
             $database->query('SELECT 1')->fetchColumn();
+<<<<<<< HEAD
+            $schemaStatement = $database->prepare(
+                'SELECT COUNT(*)
+                 FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = :table_name
+                   AND COLUMN_NAME = :column_name'
+            );
+            $schemaStatement->execute([
+                'table_name' => 'specialist_referrals',
+                'column_name' => 'accepted_at',
+            ]);
+            $specialistAcceptedAtMissing = (int) $schemaStatement->fetchColumn() === 0;
+            $authenticatedUser = getAuthenticatedUser($database);
+            if (
+                $authenticatedUser !== null
+                && $authenticatedUser['role_name'] === 'system_administrator'
+            ) {
+                $databaseAccount = (string) $database->query('SELECT CURRENT_USER()')->fetchColumn();
+                $databaseUsername = explode('@', $databaseAccount, 2)[0];
+                if (strcasecmp($databaseUsername, 'root') === 0) {
+                    $connectedAs = 'root (not recommended)';
+                } elseif (strcasecmp($databaseUsername, 'carebridge') === 0) {
+                    $connectedAs = 'carebridge (restricted)';
+                } else {
+                    $connectedAs = $databaseUsername;
+                }
+            }
+=======
+>>>>>>> d32c08c22217917abe5754a303323921d11a521d
         } catch (PDOException $exception) {
             error_log('Database health check failed: ' . $exception->getMessage());
             jsonError(
@@ -272,6 +303,21 @@ function dispatchApiRequest(string $method, string $path): void
             );
         }
 
+<<<<<<< HEAD
+        $healthData = [
+            'status' => 'ok',
+            'database' => 'connected',
+            'schema_outdated' => $specialistAcceptedAtMissing,
+            'missing_schema' => $specialistAcceptedAtMissing
+                ? ['specialist_referrals.accepted_at']
+                : [],
+        ];
+        if ($connectedAs !== null) {
+            $healthData['connected_as'] = $connectedAs;
+        }
+
+        jsonSuccess('Backend and database are available.', $healthData);
+=======
         $health = [
             'status' => 'ok',
             'database' => 'connected',
@@ -283,6 +329,7 @@ function dispatchApiRequest(string $method, string $path): void
             $health['missing_schema'] = $missingSchema;
         }
         jsonSuccess('Backend and database are available.', $health);
+>>>>>>> d32c08c22217917abe5754a303323921d11a521d
     }
 
     $handlers = [

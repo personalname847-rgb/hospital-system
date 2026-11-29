@@ -134,6 +134,22 @@ requireStaffPage();
                     <article class="stat-card" aria-hidden="true"><div class="loading-skeleton"></div><p><span class="loading-skeleton"></span></p><strong><span class="loading-skeleton"></span></strong><span class="loading-skeleton"></span></article>
                     <article class="stat-card" aria-hidden="true"><div class="loading-skeleton"></div><p><span class="loading-skeleton"></span></p><strong><span class="loading-skeleton"></span></strong><span class="loading-skeleton"></span></article>
                 </div>
+                <nav class="dashboard-module-links" data-admin-module-links hidden aria-label="Hospital modules">
+                    <a class="dashboard-module-link" href="admin/dashboard.php">Administration</a>
+                    <a class="dashboard-module-link" href="reception/index.php">Reception</a>
+                    <a class="dashboard-module-link" href="emergency/index.php">Emergency</a>
+                    <a class="dashboard-module-link" href="nursing/index.php">Nursing</a>
+                    <a class="dashboard-module-link" href="doctor/index.php">General doctor</a>
+                    <a class="dashboard-module-link" href="specialists/index.php">Specialists</a>
+                    <a class="dashboard-module-link" href="testing-desk/index.php">Testing centre desk</a>
+                    <a class="dashboard-module-link" href="laboratory/index.php">Laboratory</a>
+                    <a class="dashboard-module-link" href="radiology/index.php">Radiology</a>
+                    <a class="dashboard-module-link" href="cardiac/index.php">Cardiac</a>
+                    <a class="dashboard-module-link" href="therapy/index.php">Therapy</a>
+                    <a class="dashboard-module-link" href="pharmacy/index.php">Pharmacy</a>
+                    <a class="dashboard-module-link" href="billing/index.php">Billing</a>
+                    <a class="dashboard-module-link" href="medical-aid/index.php">Medical aid</a>
+                </nav>
                 <section class="activity-card" aria-labelledby="focus-heading">
                     <div class="activity-heading">
                         <div><h2 id="focus-heading">Today's focus</h2><p>Queue status for your current role</p></div>

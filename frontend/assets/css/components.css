@@ -486,3 +486,259 @@
     outline: none;
     box-shadow: var(--shadow-focus);
 }
+
+.dashboard-page .dashboard-content {
+    padding-top: clamp(32px, 3vw, 48px);
+}
+
+.dashboard-page .admin-welcome {
+    align-items: center;
+}
+
+.dashboard-page .stat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.dashboard-page form label:not(.visually-hidden):not(.search-field) {
+    color: var(--color-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dashboard-page :is(
+    .reception-field,
+    .nursing-field,
+    .medical-aid-field,
+    .pharmacy-field,
+    .specialist-field,
+    .therapy-field,
+    .staff-form-field,
+    .monitoring-filters,
+    .testing-filters,
+    .testing-result-form,
+    .nursing-filter-label,
+    .treatment-item-row,
+    .emergency-form,
+    .emergency-search,
+    .doctor-form,
+    .doctor-form-grid,
+    .billing-search,
+    .billing-date-range,
+    .billing-payment-form,
+    .billing-visit-payment,
+    .billing-service-adder,
+    .billing-medical-aid-fields,
+    .billing-payment-controls,
+    .reception-ticket-form,
+    .medical-aid-inline-form,
+    .medical-aid-claim-item,
+    .pharmacy-dispense,
+    .pharmacy-payment-form,
+    .pharmacy-search,
+    .pharmacy-form-grid,
+    .pharmacy-medical-aid-fields
+) :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+    select,
+    textarea
+) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-white);
+    color: var(--color-text-strong);
+    font-family: var(--font-sans);
+    font-size: var(--font-14);
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.dashboard-page select {
+    appearance: none;
+    padding-right: 36px;
+    background-image:
+        linear-gradient(45deg, transparent 50%, var(--color-muted) 50%),
+        linear-gradient(135deg, var(--color-muted) 50%, transparent 50%);
+    background-position:
+        calc(100% - 16px) 50%,
+        calc(100% - 11px) 50%;
+    background-repeat: no-repeat;
+    background-size: 5px 5px;
+}
+
+.dashboard-page :is(input[type="date"], input[type="datetime-local"]) {
+    padding-right: 12px;
+}
+
+.dashboard-page input[type="date"]::-webkit-calendar-picker-indicator,
+.dashboard-page input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    cursor: pointer;
+    opacity: 0.75;
+}
+
+.dashboard-page :is(textarea) {
+    min-height: 88px;
+    resize: vertical;
+}
+
+.dashboard-page .search-field input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]) {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.dashboard-page .search-field:focus-within {
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-focus);
+}
+
+.dashboard-page form :is(button, input[type="submit"], input[type="button"]) {
+    min-width: 88px;
+    min-height: 44px;
+    padding: 10px 16px;
+}
+
+.dashboard-page .reception-search-form,
+.dashboard-page .billing-search > div {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.dashboard-page .reception-search-field,
+.dashboard-page .billing-search .search-field {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dashboard-page .reception-search-form > .button {
+    width: auto;
+    flex: 0 0 auto;
+}
+
+.dashboard-page .reception-workspace:has(> .admin-panel:only-child) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.dashboard-page.reception-page[data-reception-page="appointments"] .reception-workspace,
+.dashboard-page .reception-workspace:has(> .admin-panel[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.dashboard-page :is(.billing-search, .billing-date-range, .emergency-search, .pharmacy-search) label:not(.visually-hidden) {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dashboard-page .emergency-search > div,
+.dashboard-page .pharmacy-search > div {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.dashboard-page .emergency-search > div input,
+.dashboard-page .pharmacy-search > div input {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dashboard-page .dashboard-module-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+}
+
+.dashboard-page .dashboard-module-link {
+    display: flex;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    padding: 10px 14px;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    box-shadow: var(--shadow-card);
+    color: var(--color-text);
+    font-size: var(--font-14);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
+.dashboard-page .dashboard-module-link:hover,
+.dashboard-page .dashboard-module-link:focus-visible {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-subtle);
+}
+
+.dashboard-page .dashboard-card-retry {
+    width: fit-content;
+    margin-top: var(--space-3);
+}
+
+.dashboard-page :is(
+    .reception-form,
+    .visit-form,
+    .nursing-form,
+    .medical-aid-form,
+    .staff-form,
+    .specialist-field-grid,
+    .emergency-form-grid,
+    .doctor-form-grid,
+    .pharmacy-form-grid,
+    .pharmacy-medical-aid-fields,
+    .billing-medical-aid-fields,
+    .billing-service-adder form
+) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dashboard-page .button {
+    min-width: 88px;
+    min-height: 44px;
+    padding: 10px 16px;
+}
+
+.dashboard-page button,
+.dashboard-page input[type="button"],
+.dashboard-page input[type="submit"],
+.dashboard-page input[type="reset"] {
+    min-height: 44px;
+}
+
+@media (max-width: 1023px) {
+    .dashboard-page :is(
+        .reception-form,
+        .visit-form,
+        .nursing-form,
+        .medical-aid-form,
+        .staff-form,
+        .specialist-field-grid,
+        .emergency-form-grid,
+        .doctor-form-grid,
+        .pharmacy-form-grid,
+        .pharmacy-medical-aid-fields,
+        .billing-medical-aid-fields,
+        .billing-service-adder form
+    ) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-page :is(.reception-field-wide, .medical-aid-wide) {
+        grid-column: auto;
+    }
+}
