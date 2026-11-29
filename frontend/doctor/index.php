@@ -2,33 +2,9 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../backend/middleware/doctor_page.php';
-
-$context = requireDoctorPage();
-$staff = $context['user'];
-$basePath = $context['base_path'];
-$escape = static function ($value): string {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-};
-$initialMatch = [];
-preg_match('/^./us', (string) $staff['display_name'], $initialMatch);
-$initial = $initialMatch[0] ?? 'D';
-$roleLabel = str_replace('_', ' ', (string) $staff['role_name']);
-$workspaceTitle = 'General doctor';
-$workspaceModuleLabel = 'General doctor';
-$workspaceModuleHref = $basePath . '/frontend/doctor/index.php';
-$workspaceSidebar = [
-    'module' => 'doctor',
-    'active_page' => 'overview',
-    'global_active' => true,
-    'caption' => 'GENERAL DOCTOR',
-    'help_title' => 'Clinical records',
-    'help_text' => 'Use the correct visit before recording care.',
-    'links' => [
-        ['href' => '#doctor-queue', 'label' => 'Consultation queue', 'icon' => '◷'],
-        ['href' => '#clinical-record', 'label' => 'Clinical record', 'icon' => '＋'],
-    ],
-];
+$doctorPage = 'overview';
+require __DIR__ . '/_workspace.php';
+exit;
 ?>
 <!doctype html>
 <html lang="en">

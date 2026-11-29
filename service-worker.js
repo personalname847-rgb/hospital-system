@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'carebridge-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v15`;
+const CACHE_NAME = `${CACHE_PREFIX}v16`;
 const STATIC_ASSETS = [
     'frontend/assets/css/admin.css',
     'assets/css/landing.css',

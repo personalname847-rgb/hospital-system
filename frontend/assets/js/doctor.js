@@ -2,6 +2,7 @@
 
 (() => {
     const projectBase = new URL('../../../', document.currentScript.src).pathname;
+    const doctorPage = document.body.dataset.doctorPage || 'overview';
     const messageElement = document.querySelector('[data-doctor-message]');
     const queueBody = document.querySelector('[data-queue-rows]');
     const recordElement = document.querySelector('[data-doctor-record]');
@@ -40,6 +41,19 @@
         messageElement.hidden = true;
         messageElement.textContent = '';
         messageElement.classList.remove('error', 'success');
+    }
+
+    function offerBackToQueue() {
+        if (!messageElement) return;
+        const existing = messageElement.querySelector('[data-back-to-queue]');
+        if (existing) return;
+        const link = document.createElement('a');
+        link.dataset.backToQueue = '';
+        link.href = 'queue.php';
+        link.textContent = 'Back to queue';
+        link.className = 'button button-outline button-small';
+        messageElement.appendChild(document.createTextNode(' '));
+        messageElement.appendChild(link);
     }
 
     function goToLogin() {
@@ -115,6 +129,7 @@
     }
 
     function emptyRow(message) {
+        if (!queueBody) return;
         if (/^Loading\b/i.test(message) && window.CareBridgeUI) {
             window.CareBridgeUI.showLoading(queueBody, message, 8);
             return;
@@ -167,7 +182,53 @@
         });
         medicines = data.medicines;
         specialists = data.specialists;
-        await loadQueue();
+        if (doctorPage === 'queue') await loadQueue();
+        if (doctorPage === 'overview') await loadOverviewNextQueue();
+    }
+
+    async function loadOverviewNextQueue() {
+        const target = document.querySelector('[data-overview-next-queue]');
+        if (!target) return;
+        try {
+            const data = await parseRequest('/api/doctor/queue', {}, 'Could not load the consultation queue.');
+            target.replaceChildren();
+            if (data.visits.length === 0) {
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = 5;
+                cell.className = 'table-message';
+                cell.textContent = 'No eligible visits are currently waiting.';
+                row.appendChild(cell);
+                target.appendChild(row);
+                return;
+            }
+            data.visits.slice(0, 5).forEach((visit) => {
+                const row = document.createElement('tr');
+                appendCell(row, visit.patient_number);
+                appendCell(row, visit.patient_name);
+                appendCell(row, `#${visit.visit_id}`);
+                const status = document.createElement('span');
+                status.className = 'doctor-status';
+                status.textContent = label(visit.status);
+                appendCell(row, '').appendChild(status);
+                const actionCell = appendCell(row, '');
+                const link = document.createElement('a');
+                link.className = 'button button-primary button-small';
+                link.textContent = 'Open visit';
+                link.href = `clinical-record.php?visit_id=${encodeURIComponent(visit.visit_id)}`;
+                actionCell.appendChild(link);
+                target.appendChild(row);
+            });
+        } catch (error) {
+            target.replaceChildren();
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 5;
+            cell.className = 'table-message';
+            cell.textContent = error.message;
+            row.appendChild(cell);
+            target.appendChild(row);
+        }
     }
 
     async function loadQueue(search = '') {
@@ -201,12 +262,11 @@
                 ];
                 appendCell(row, markers.join(' · '));
                 const actionCell = appendCell(row, '', 'doctor-action-cell');
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'button button-primary button-small';
-                button.textContent = 'Open visit';
-                button.addEventListener('click', () => openVisit(visit.visit_id));
-                actionCell.appendChild(button);
+                const link = document.createElement('a');
+                link.className = 'button button-primary button-small';
+                link.textContent = 'Open visit';
+                link.href = `clinical-record.php?visit_id=${encodeURIComponent(visit.visit_id)}`;
+                actionCell.appendChild(link);
                 if (visit.is_emergency) {
                     row.classList.add('doctor-visit-emergency');
                 }
@@ -431,8 +491,36 @@
             consultationForm.hidden = false;
             diagnosisForm.hidden = true;
         }
-        recordElement.hidden = false;
-        recordElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const empty = document.querySelector('[data-clinical-empty]');
+        const content = document.querySelector('[data-clinical-content]');
+        if (empty) empty.hidden = true;
+        if (content) content.hidden = false;
+        if (recordElement) {
+            recordElement.hidden = false;
+            recordElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    async function loadClinicalRecord() {
+        const empty = document.querySelector('[data-clinical-empty]');
+        const content = document.querySelector('[data-clinical-content]');
+        const visitId = new URLSearchParams(window.location.search).get('visit_id');
+        if (!visitId || !/^\d+$/.test(visitId) || Number(visitId) < 1) {
+            if (empty) empty.hidden = false;
+            if (content) content.hidden = true;
+            if (recordElement) recordElement.hidden = false;
+            return;
+        }
+        try {
+            await openVisit(Number(visitId));
+        } catch (error) {
+            if (empty) {
+                empty.hidden = false;
+                empty.querySelector('h3').textContent = 'Select a valid visit from the consultation queue';
+                empty.querySelector('p').textContent = error.message;
+            }
+            if (content) content.hidden = true;
+        }
     }
 
     async function openVisit(visitId) {
@@ -446,6 +534,7 @@
             prepareClinicalForms(data);
         } catch (error) {
             showMessage(error.message);
+            throw error;
         }
     }
 
@@ -520,6 +609,7 @@
             diagnosisForm.hidden = false;
             updateOutcomeFields();
             showMessage('Consultation saved. Complete the diagnosis and choose the next step.', 'success');
+            offerBackToQueue();
         } catch (error) {
             showMessage(error.message);
         } finally {
@@ -572,6 +662,7 @@
                 'Could not save the diagnosis and next step.'
             );
             showMessage('Clinical decision saved. The visit has been routed to the next workflow step.', 'success');
+            offerBackToQueue();
             diagnosisForm.hidden = true;
             consultationForm.hidden = true;
             await loadDashboard();
@@ -588,6 +679,7 @@
 
     function setupSearch() {
         const input = document.querySelector('[data-doctor-search]');
+        if (!input) return;
         input.addEventListener('input', () => {
             window.clearTimeout(searchTimer);
             searchTimer = window.setTimeout(() => loadQueue(input.value.trim()), 250);
@@ -595,7 +687,9 @@
     }
 
     function setupLogout() {
-        document.querySelector('[data-sign-out]').addEventListener('click', async (event) => {
+        const signOut = document.querySelector('[data-sign-out]');
+        if (!signOut) return;
+        signOut.addEventListener('click', async (event) => {
             const button = event.currentTarget;
             button.disabled = true;
             try {
@@ -610,7 +704,7 @@
 
     async function init() {
         const date = document.querySelector('[data-current-date]');
-        date.textContent = new Intl.DateTimeFormat(undefined, {
+        if (date) date.textContent = new Intl.DateTimeFormat(undefined, {
             weekday: 'short',
             year: 'numeric',
             month: 'short',
@@ -618,25 +712,24 @@
         }).format(new Date());
         try {
             if (!await checkSession()) return;
-            setupSearch();
             setupLogout();
-            consultationForm.addEventListener('submit', submitConsultation);
-            diagnosisForm.addEventListener('submit', submitDiagnosis);
-            diagnosisForm.elements.diagnosis_made.addEventListener('change', updateOutcomeFields);
-            diagnosisForm.elements.outcome.addEventListener('change', updateOutcomeFields);
-            diagnosisForm.elements.refer_for_therapy.addEventListener('change', updateOutcomeFields);
-            document.querySelector('[data-add-prescription-item]').addEventListener('click', createPrescriptionItem);
-            document.querySelector('[data-close-record]').addEventListener('click', () => {
-                recordElement.hidden = true;
-                activeVisitId = null;
-                hideMessage();
-            });
-            document.querySelector('[data-cancel-decision]').addEventListener('click', () => {
-                recordElement.hidden = true;
-                activeVisitId = null;
-                hideMessage();
-            });
-            await loadDashboard();
+            if (doctorPage === 'overview' || doctorPage === 'queue') {
+                await loadDashboard();
+            }
+            if (doctorPage === 'queue') setupSearch();
+            if (doctorPage === 'clinical-record') {
+                if (consultationForm) consultationForm.addEventListener('submit', submitConsultation);
+                if (diagnosisForm) {
+                    diagnosisForm.addEventListener('submit', submitDiagnosis);
+                    if (diagnosisForm.elements.diagnosis_made) diagnosisForm.elements.diagnosis_made.addEventListener('change', updateOutcomeFields);
+                    if (diagnosisForm.elements.outcome) diagnosisForm.elements.outcome.addEventListener('change', updateOutcomeFields);
+                    if (diagnosisForm.elements.refer_for_therapy) diagnosisForm.elements.refer_for_therapy.addEventListener('change', updateOutcomeFields);
+                }
+                const addMedicine = document.querySelector('[data-add-prescription-item]');
+                if (addMedicine) addMedicine.addEventListener('click', createPrescriptionItem);
+                await loadDashboard();
+                await loadClinicalRecord();
+            }
         } catch (error) {
             showMessage(error.message);
         }
