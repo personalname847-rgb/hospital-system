@@ -383,7 +383,7 @@
 
     async function resetUserPassword(user, button) {
         hideMessage();
-        const password = window.prompt(`Enter a new 12-character password for ${user.display_name}:`);
+        const password = window.prompt(`Enter a new 8+ character password for ${user.display_name}:`);
         if (password === null) return;
         button.disabled = true;
         try {

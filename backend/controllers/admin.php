@@ -316,7 +316,7 @@ function handleAdminUserCreate(): void
         $errors['username'] = 'Use 3-80 letters, numbers, periods, underscores or hyphens.';
     }
     if (!is_string($password) || !isValidAccountPassword($password)) {
-        $errors['password'] = 'Use 12-4096 characters, including an uppercase letter, lowercase letter, number, and special character.';
+        $errors['password'] = 'Use 8-4096 characters, including an uppercase letter, lowercase letter, number, and special character.';
     }
     if ((!is_int($roleId) && !(is_string($roleId) && ctype_digit($roleId)))
         || (int) $roleId < 1) {
@@ -437,7 +437,7 @@ function handleAdminUserPasswordReset(string $userId): void
     $password = $input['password'] ?? null;
     if (!is_string($password) || !isValidAccountPassword($password)) {
         jsonError('The password does not meet the staff password policy.', [
-            'password' => 'Use 12-4096 characters, including an uppercase letter, lowercase letter, number, and special character.',
+            'password' => 'Use 8-4096 characters, including an uppercase letter, lowercase letter, number, and special character.',
         ], 422);
     }
 

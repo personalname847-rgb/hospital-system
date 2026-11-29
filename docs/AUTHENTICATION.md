@@ -40,7 +40,7 @@ Run it from PowerShell:
 ```
 
 The database environment variables must be available to that PowerShell
-process. Use a password of 12-4096 characters with at least one uppercase
+process. Use a password of 8-4096 characters with at least one uppercase
 letter, lowercase letter, number, and special character. After successful setup,
 delete `backend/setup/create_admin.php` or move it outside the web project.
 The script also refuses subsequent initial setup attempts. Password input is
@@ -95,7 +95,7 @@ dashboard warns when that fallback is in use.
 
 ### Password, lockout, session, and headers
 
-- Staff passwords use the same rule everywhere: 12-4096 characters, with
+- Staff passwords use the same rule everywhere: 8-4096 characters, with
   uppercase, lowercase, digit, and symbol characters.
 - Failed username/IP login attempts are limited to five within 10 minutes.
   The sixth and later attempt returns HTTP 429 for 10 minutes with a generic
@@ -112,7 +112,7 @@ Public signup is disabled in application configuration and is not controlled
 by an environment-variable override. The signup page displays a closed
 registration message. Both `/api/auth/register` and `/api/admin/users` require
 an authenticated system administrator; only the administrator-managed
-endpoints can assign staff roles. Registration requires a password of 12-4096
+endpoints can assign staff roles. Registration requires a password of 8-4096
 characters with at least one uppercase letter, lowercase letter, number, and
 special character, plus a matching confirmation. Password hashes are never
 returned.

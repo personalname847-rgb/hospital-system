@@ -70,7 +70,7 @@ $escape = static function ($value): string {
                     <div class="admin-panel-heading">
                         <div>
                             <h2 id="create-staff-heading">Create staff account</h2>
-                            <p>Use 12-4096 characters, including an uppercase letter, lowercase letter, number, and special character. Administrator accounts are not created here.</p>
+                            <p>Use 8-4096 characters, including an uppercase letter, lowercase letter, number, and special character. Administrator accounts are not created here.</p>
                         </div>
                     </div>
                     <form class="staff-form" data-create-user-form>
@@ -84,7 +84,7 @@ $escape = static function ($value): string {
                         </div>
                         <div class="staff-form-field">
                             <label for="staff-password">Temporary password</label>
-                            <input id="staff-password" name="password" type="password" minlength="12" maxlength="4096" pattern="(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{12,4096}" title="Use at least 12 characters, including an uppercase letter, lowercase letter, number, and special character." autocomplete="new-password" required>
+                            <input id="staff-password" name="password" type="password" minlength="8" maxlength="4096" pattern="(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,4096}" title="Use at least 8 characters, including an uppercase letter, lowercase letter, number, and special character." autocomplete="new-password" required>
                         </div>
                         <div class="staff-form-field">
                             <label for="staff-role">Role</label>
