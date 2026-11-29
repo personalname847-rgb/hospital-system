@@ -182,6 +182,14 @@ $navigationGroups = [
                 'icon' => '⚙',
                 'roles' => ['system_administrator'],
             ],
+            [
+                'module' => 'admin',
+                'page' => 'fees-import',
+                'href' => $frontendPath . '/admin/fees-import.php',
+                'label' => 'Fee import',
+                'icon' => '⇧',
+                'roles' => ['system_administrator'],
+            ],
         ],
     ],
 ];
@@ -225,8 +233,9 @@ $escapeSidebar = static function ($value): string {
                 <?php endif; ?>
                 <?php foreach ($visibleLinks as $link): ?>
                     <?php
-                    $isActive = $activeModule === $link['module']
-                        && !empty($workspaceSidebar['global_active']);
+                    $isActive = ($activeModule === $link['module']
+                            && !empty($workspaceSidebar['global_active']))
+                        || (isset($link['page']) && $activePage === $link['page']);
                     ?>
                     <a class="side-link<?= $isActive ? ' active' : '' ?>"
                        href="<?= $escapeSidebar($link['href']) ?>"

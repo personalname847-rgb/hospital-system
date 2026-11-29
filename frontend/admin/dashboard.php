@@ -105,7 +105,10 @@ $escape = static function ($value): string {
                         <h1 id="welcome-heading">Welcome, <?= $escape($admin['display_name']) ?></h1>
                         <p class="dashboard-subtitle">Manage staff accounts and review access at a glance.</p>
                     </div>
-                    <a class="button button-primary admin-action" href="users.php#new-staff">＋ Create staff account</a>
+                    <div class="admin-dashboard-actions">
+                        <a class="button button-outline" href="fees-import.php">Import fees from CSV</a>
+                        <a class="button button-primary admin-action" href="users.php#new-staff">＋ Create staff account</a>
+                    </div>
                 </div>
 
                 <div class="admin-notice" data-admin-message role="status" aria-live="polite" hidden></div>

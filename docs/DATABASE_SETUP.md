@@ -26,6 +26,11 @@ Use a MySQL administrator account to import schema files. The compatibility and 
 
 After importing, open `/backend/index.php?route=/api/health` while signed in as a system administrator. The response includes the missing schema objects and their fixing files only for administrators. The admin dashboard also displays any missing updates.
 
+The administrator Fee import page does not add database objects or require a
+new migration. It uses the existing `fee_catalog` and `audit_log` tables.
+Select a CSV in the browser; it is read in memory and sent as JSON rows only.
+No uploaded file is written to disk.
+
 ## Troubleshooting SQL errors
 
 - Apache/PHP error log: `C:\xampp\apache\logs\error.log`. Search for `Unhandled API error for GET` and `SQLSTATE[`. The API returns a generic JSON 500; PDO details stay in this server-side log.

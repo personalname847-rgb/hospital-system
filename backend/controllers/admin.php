@@ -92,7 +92,7 @@ function adminFeeResponse(array $fee): array
     ];
 }
 
-function handleAdminFeesGet(string $search): void
+function handleAdminFeesGet(string $search, int $offset = 0): void
 {
     $database = getDatabaseConnection();
     requireAdministrator($database);
@@ -119,11 +119,441 @@ function handleAdminFeesGet(string $search): void
             'description_search' => $pattern,
         ];
     }
-    $sql .= ' ORDER BY fee.is_active DESC, fee.fee_code LIMIT 250';
+    $sql .= ' ORDER BY fee.is_active DESC, fee.fee_code LIMIT 250 OFFSET ' . $offset;
     $statement = $database->prepare($sql);
     $statement->execute($parameters);
     $fees = array_map('adminFeeResponse', $statement->fetchAll());
     jsonSuccess('Configured fees loaded.', ['fees' => $fees]);
+}
+
+function adminFeeImportProtectedCodes(): array
+{
+    return [
+        'TICKET_DEMO',
+        'TEST_BLOOD_DEMO',
+        'TEST_GLUCOSE_DEMO',
+        'TEST_URINE_DEMO',
+        'TEST_PREGNANCY_DEMO',
+        'TEST_PAP_SMEAR_DEMO',
+        'TEST_X_RAY_DEMO',
+        'TEST_ECG_DEMO',
+        'THERAPY_SESSION_DEMO',
+        'EMERGENCY_CARE_DEMO',
+        'MINOR_TREATMENT_DEMO',
+        'OUTSIDE_TESTS_MANUAL',
+    ];
+}
+
+function adminFeeImportTextLength(string $value): int
+{
+    $matched = preg_match_all('/./us', $value, $characters);
+    return $matched === false ? PHP_INT_MAX : $matched;
+}
+
+function adminFeeImportFlag(
+    array $row,
+    string $field,
+    int $default,
+    array &$errors
+): int {
+    if (!array_key_exists($field, $row)) {
+        return $default;
+    }
+
+    $value = $row[$field];
+    if ($value === 0 || $value === 1) {
+        return $value;
+    }
+    if (is_string($value) && in_array(trim($value), ['0', '1'], true)) {
+        return (int) trim($value);
+    }
+
+    $errors[] = $field . ' must be 0 or 1.';
+    return $default;
+}
+
+function adminFeeImportAmount($value, array &$errors): ?string
+{
+    if (is_int($value) || is_float($value)) {
+        $value = (string) $value;
+    }
+    if (!is_string($value)) {
+        $errors[] = 'Amount must be a non-negative number with up to two decimals.';
+        return null;
+    }
+
+    $value = trim($value);
+    if (!preg_match('/^([0-9]+)(?:\.([0-9]{1,2}))?$/D', $value, $parts)) {
+        $errors[] = 'Amount must be a non-negative number with up to two decimals.';
+        return null;
+    }
+
+    $whole = ltrim($parts[1], '0');
+    $whole = $whole === '' ? '0' : $whole;
+    if (strlen($whole) > 8) {
+        $errors[] = 'Amount cannot exceed 99,999,999.99.';
+        return null;
+    }
+
+    $fraction = str_pad($parts[2] ?? '', 2, '0');
+    return $whole . '.' . $fraction;
+}
+
+function handleAdminFeesImport(): void
+{
+    $database = getDatabaseConnection();
+    $admin = requireAdministrator($database);
+    requireCsrfRequest();
+    $input = readJsonRequest();
+    $rows = $input['rows'] ?? null;
+    if (!is_array($rows) || $rows === []
+        || array_keys($rows) !== range(0, count($rows) - 1)) {
+        jsonError('Provide at least one fee row to import.', [
+            'rows' => 'Choose a CSV with a header and at least one data row.',
+        ], 422);
+    }
+    if (count($rows) > 500) {
+        jsonError('The CSV contains too many rows.', [
+            'rows' => 'Import no more than 500 data rows at a time.',
+        ], 422);
+    }
+
+    $optionErrors = [];
+    foreach (['mark_demo' => true, 'deactivate_missing' => false, 'skip_errors' => false] as $key => $default) {
+        if (array_key_exists($key, $input) && !is_bool($input[$key])) {
+            $optionErrors[$key] = 'Choose a valid import option.';
+        }
+    }
+    if ($optionErrors !== []) {
+        jsonError('Please correct the import options.', $optionErrors, 422);
+    }
+    $markDemo = $input['mark_demo'] ?? true;
+    $deactivateMissing = $input['deactivate_missing'] ?? false;
+    $skipErrors = $input['skip_errors'] ?? false;
+
+    $fileName = $input['file_name'] ?? 'fees.csv';
+    if (!is_string($fileName)) {
+        jsonError('The import file name is invalid.', [], 422);
+    }
+    $fileName = basename(str_replace('\\', '/', $fileName));
+    $fileName = preg_replace('/[^A-Za-z0-9._-]/', '_', $fileName);
+    $fileName = substr(is_string($fileName) && $fileName !== '' ? $fileName : 'fees.csv', 0, 35);
+
+    $protectedCodes = array_fill_keys(adminFeeImportProtectedCodes(), true);
+    $codeCounts = [];
+    foreach ($rows as $row) {
+        if (is_array($row) && isset($row['fee_code']) && is_string($row['fee_code'])) {
+            $code = trim($row['fee_code']);
+            if (preg_match('/^[A-Z0-9_]{3,60}$/D', $code)) {
+                $codeCounts[$code] = ($codeCounts[$code] ?? 0) + 1;
+            }
+        }
+    }
+
+    $validRows = [];
+    $rowErrors = [];
+    foreach ($rows as $index => $row) {
+        $rowNumber = $index + 2;
+        if (!is_array($row)) {
+            $rowErrors[$index] = [
+                'row' => $rowNumber,
+                'messages' => ['This row is not a valid fee record.'],
+            ];
+            continue;
+        }
+        if (isset($row['row_number']) && (is_int($row['row_number'])
+            || (is_string($row['row_number']) && ctype_digit($row['row_number'])))) {
+            $rowNumber = max(2, (int) $row['row_number']);
+        }
+
+        $errors = [];
+        if (isset($row['parse_error']) && is_string($row['parse_error'])
+            && trim($row['parse_error']) !== '') {
+            $errors[] = 'This row contains more values than the CSV header.';
+        }
+        $feeCode = $row['fee_code'] ?? null;
+        if (!is_string($feeCode)
+            || !preg_match('/^[A-Z0-9_]{3,60}$/D', trim($feeCode))) {
+            $errors[] = 'Fee code must use 3-60 uppercase letters, numbers or underscores.';
+            $feeCode = '';
+        } else {
+            $feeCode = trim($feeCode);
+            if (($codeCounts[$feeCode] ?? 0) > 1) {
+                $errors[] = 'Fee code is duplicated in this file.';
+            }
+        }
+
+        $description = $row['description'] ?? null;
+        if (!is_string($description) || trim($description) === ''
+            || adminFeeImportTextLength(trim($description)) > 180) {
+            $errors[] = 'Description is required and must be 1-180 characters.';
+            $description = '';
+        } else {
+            $description = trim($description);
+        }
+
+        $amount = adminFeeImportAmount($row['amount'] ?? null, $errors);
+        $currency = $row['currency_code'] ?? 'SZL';
+        if (!is_string($currency)) {
+            $errors[] = 'Currency code must contain three letters.';
+            $currency = 'SZL';
+        } else {
+            $currency = strtoupper(trim($currency));
+            if (!preg_match('/^[A-Z]{3}$/D', $currency)) {
+                $errors[] = 'Currency code must contain three letters.';
+                $currency = 'SZL';
+            }
+        }
+        $isActive = adminFeeImportFlag($row, 'is_active', 1, $errors);
+        $cashierAddable = adminFeeImportFlag($row, 'cashier_addable', 0, $errors);
+        if ($feeCode === 'OUTSIDE_TESTS_MANUAL' && $amount !== null
+            && (float) $amount !== 0.0) {
+            $errors[] = 'OUTSIDE_TESTS_MANUAL must remain at 0.00 for manual entry.';
+        }
+        if (isset($protectedCodes[$feeCode]) && $isActive !== 1) {
+            $errors[] = 'Protected system fees cannot be deactivated.';
+        }
+        if ($cashierAddable === 1 && !billingFeeAllowsCashierAdd($feeCode)) {
+            $cashierAddable = 0;
+        }
+
+        if ($errors !== []) {
+            $rowErrors[$index] = ['row' => $rowNumber, 'messages' => $errors];
+            continue;
+        }
+        $validRows[] = [
+            'index' => $index,
+            'row_number' => $rowNumber,
+            'fee_code' => $feeCode,
+            'description' => $description,
+            'amount' => $amount,
+            'currency_code' => $currency,
+            'is_active' => $isActive,
+            'cashier_addable' => $cashierAddable,
+        ];
+    }
+
+    if ($validRows !== []) {
+        $existingFee = $database->prepare(
+            'SELECT currency_code, is_active
+             FROM fee_catalog
+             WHERE fee_code = :fee_code
+             LIMIT 1'
+        );
+        foreach ($validRows as $feeRow) {
+            if (!isset($protectedCodes[$feeRow['fee_code']])) {
+                continue;
+            }
+            $existingFee->execute(['fee_code' => $feeRow['fee_code']]);
+            $existing = $existingFee->fetch();
+            if ($existing !== false
+                && strtoupper((string) $existing['currency_code']) !== $feeRow['currency_code']) {
+                $rowErrors[$feeRow['index']] = [
+                    'row' => $feeRow['row_number'],
+                    'messages' => ['The currency of a protected system fee cannot be changed.'],
+                ];
+            } elseif ($existing !== false && (int) $existing['is_active'] !== 1) {
+                $rowErrors[$feeRow['index']] = [
+                    'row' => $feeRow['row_number'],
+                    'messages' => ['This protected system fee is inactive and must be reviewed by an administrator.'],
+                ];
+            }
+        }
+    }
+
+    if ($rowErrors !== [] && (!$skipErrors || $deactivateMissing)) {
+        $message = $deactivateMissing
+            ? 'Correct or remove invalid rows before deactivating missing fees.'
+            : 'Fee import contains rows that need attention.';
+        jsonError($message, [
+            'rows' => array_values($rowErrors),
+            'counts' => ['rejected' => count($rowErrors)],
+        ], 422);
+    }
+    $validRows = array_values(array_filter(
+        $validRows,
+        static fn (array $row): bool => !isset($rowErrors[$row['index']])
+    ));
+
+    $counts = [
+        'created' => 0,
+        'updated' => 0,
+        'unchanged' => 0,
+        'skipped' => count($rowErrors),
+        'rejected' => 0,
+        'deactivated' => 0,
+    ];
+    $includedCodes = [];
+    try {
+        $database->beginTransaction();
+        $findFee = $database->prepare(
+            'SELECT fee_id, fee_code, description, default_amount, currency_code,
+                    is_demo, is_active, cashier_addable
+             FROM fee_catalog
+             WHERE fee_code = :fee_code
+             LIMIT 1
+             FOR UPDATE'
+        );
+        $insertFee = $database->prepare(
+            'INSERT INTO fee_catalog
+                (fee_code, description, default_amount, currency_code, is_demo,
+                 is_active, cashier_addable, updated_at, updated_by_user_id)
+             VALUES
+                (:fee_code, :description, :amount, :currency_code, :is_demo,
+                 :is_active, :cashier_addable, CURRENT_TIMESTAMP, :updated_by_user_id)'
+        );
+        $updateFee = $database->prepare(
+            'UPDATE fee_catalog
+             SET description = :description, default_amount = :amount,
+                 currency_code = :currency_code, is_demo = :is_demo,
+                 is_active = :is_active, cashier_addable = :cashier_addable,
+                 updated_at = CURRENT_TIMESTAMP,
+                 updated_by_user_id = :updated_by_user_id
+             WHERE fee_id = :fee_id'
+        );
+        $updateProtectedFee = $database->prepare(
+            'UPDATE fee_catalog
+             SET description = :description, default_amount = :amount,
+                 cashier_addable = :cashier_addable,
+                 updated_at = CURRENT_TIMESTAMP,
+                 updated_by_user_id = :updated_by_user_id
+             WHERE fee_id = :fee_id'
+        );
+
+        foreach ($validRows as $feeRow) {
+            $feeCode = $feeRow['fee_code'];
+            $includedCodes[$feeCode] = true;
+            $findFee->execute(['fee_code' => $feeCode]);
+            $existing = $findFee->fetch();
+            $isProtected = isset($protectedCodes[$feeCode]);
+            $cashierAddable = $feeRow['cashier_addable'];
+
+            if ($existing === false) {
+                $insertFee->execute([
+                    'fee_code' => $feeCode,
+                    'description' => $feeRow['description'],
+                    'amount' => $feeRow['amount'],
+                    'currency_code' => $feeRow['currency_code'],
+                    'is_demo' => $markDemo ? 1 : 0,
+                    'is_active' => $feeRow['is_active'],
+                    'cashier_addable' => $cashierAddable,
+                    'updated_by_user_id' => (int) $admin['user_id'],
+                ]);
+                $counts['created']++;
+                continue;
+            }
+
+            if ($isProtected
+                && (strtoupper((string) $existing['currency_code']) !== $feeRow['currency_code']
+                    || (int) $existing['is_active'] !== 1)) {
+                $database->rollBack();
+                jsonError('A protected system fee changed during import. Reload and review the preview.', [], 409);
+            }
+
+            $amount = number_format((float) $feeRow['amount'], 2, '.', '');
+            $currentAmount = number_format((float) $existing['default_amount'], 2, '.', '');
+            $demoValue = $isProtected
+                ? (int) $existing['is_demo']
+                : ($markDemo ? 1 : 0);
+            $currencyValue = $isProtected
+                ? (string) $existing['currency_code']
+                : $feeRow['currency_code'];
+            $activeValue = $isProtected
+                ? (int) $existing['is_active']
+                : $feeRow['is_active'];
+            $changed = (string) $existing['description'] !== $feeRow['description']
+                || $currentAmount !== $amount
+                || (int) $existing['cashier_addable'] !== $cashierAddable;
+            if (!$isProtected) {
+                $changed = $changed
+                    || strtoupper((string) $existing['currency_code']) !== $currencyValue
+                    || (int) $existing['is_demo'] !== $demoValue
+                    || (int) $existing['is_active'] !== $activeValue;
+            }
+
+            if (!$changed) {
+                $counts['unchanged']++;
+                continue;
+            }
+
+            $updateParameters = [
+                'description' => $feeRow['description'],
+                'amount' => $amount,
+                'cashier_addable' => $cashierAddable,
+                'updated_by_user_id' => (int) $admin['user_id'],
+                'fee_id' => (int) $existing['fee_id'],
+            ];
+            if ($isProtected) {
+                $updateProtectedFee->execute($updateParameters);
+            } else {
+                $updateFee->execute($updateParameters + [
+                    'currency_code' => $currencyValue,
+                    'is_demo' => $demoValue,
+                    'is_active' => $activeValue,
+                ]);
+            }
+            $counts['updated']++;
+        }
+
+        if ($deactivateMissing) {
+            $existingFees = $database->prepare(
+                'SELECT fee_id, fee_code
+                 FROM fee_catalog
+                 WHERE is_active = 1
+                 FOR UPDATE'
+            );
+            $existingFees->execute();
+            $deactivateFee = $database->prepare(
+                'UPDATE fee_catalog
+                 SET is_active = 0, updated_at = CURRENT_TIMESTAMP,
+                     updated_by_user_id = :updated_by_user_id
+                 WHERE fee_id = :fee_id AND is_active = 1'
+            );
+            foreach ($existingFees->fetchAll() as $fee) {
+                $feeCode = (string) $fee['fee_code'];
+                if (isset($protectedCodes[$feeCode]) || isset($includedCodes[$feeCode])) {
+                    continue;
+                }
+                $deactivateFee->execute([
+                    'updated_by_user_id' => (int) $admin['user_id'],
+                    'fee_id' => (int) $fee['fee_id'],
+                ]);
+                $counts['deactivated']++;
+            }
+        }
+
+        $auditCounts = sprintf(
+            'c%d,u%d,n%d,s%d,r%d,d%d',
+            $counts['created'],
+            $counts['updated'],
+            $counts['unchanged'],
+            $counts['skipped'],
+            $counts['rejected'],
+            $counts['deactivated']
+        );
+        recordAuthAudit(
+            $database,
+            (int) $admin['user_id'],
+            'admin.fees.import:' . $fileName . ':' . $auditCounts
+        );
+        $database->commit();
+    } catch (PDOException $exception) {
+        if ($database->inTransaction()) {
+            $database->rollBack();
+        }
+        if (($exception->errorInfo[0] ?? $exception->getCode()) === '23000') {
+            jsonError('A fee code changed while importing. Reload and try again.', [], 409);
+        }
+        error_log('Administrator fee import failed: ' . $exception->getMessage());
+        jsonError('Fee import could not be completed.', [], 500);
+    }
+
+    jsonSuccess(
+        $counts['skipped'] > 0
+            ? 'Fee import completed; invalid rows were skipped.'
+            : 'Fee import completed.',
+        ['counts' => $counts, 'row_errors' => array_values($rowErrors)]
+    );
 }
 
 function handleAdminFeeCreate(): void

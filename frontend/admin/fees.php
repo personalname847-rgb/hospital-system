@@ -55,7 +55,10 @@ $adminInitial = $initialMatch[0] ?? 'A';
             <section class="dashboard-content admin-content fees-content" aria-labelledby="fees-heading">
                 <div class="admin-welcome">
                     <div><p class="eyebrow">SERVICE CONFIGURATION</p><h1 id="fees-heading">Fee management</h1><p class="dashboard-subtitle">Manage active prices from the fee catalog. Existing bill-item amounts remain unchanged.</p></div>
-                    <span class="demo-badge">ADMINISTRATOR ONLY</span>
+                    <div class="fee-page-actions">
+                        <a class="button button-outline" href="fees-import.php">Import from CSV</a>
+                        <span class="demo-badge">ADMINISTRATOR ONLY</span>
+                    </div>
                 </div>
                 <div class="admin-notice" data-admin-message role="status" aria-live="polite" hidden></div>
                 <section class="admin-panel fee-editor-panel" aria-labelledby="fee-editor-heading">

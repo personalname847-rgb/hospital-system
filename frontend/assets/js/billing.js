@@ -9,6 +9,7 @@
         activeTicketVisit: null,
         pendingRequestId: null,
         currencyCode: null,
+        configuredFees: [],
     };
     const messageElement = document.querySelector('[data-billing-message]');
 
@@ -177,6 +178,7 @@
     }
 
     function showDashboardLoadError() {
+        state.configuredFees = [];
         const billingPage = document.body.dataset.billingPage;
         const overviewMessage = billingPage === 'recent-payments'
             ? 'Recent payments could not be loaded.'
@@ -200,8 +202,10 @@
         );
         const fees = document.querySelector('[data-configured-fees]');
         if (fees) {
+            const count = document.querySelector('[data-fee-count]');
+            if (count) count.textContent = 'Fees unavailable.';
             fees.replaceChildren(
-                document.createTextNode('Configured fees could not be loaded. '),
+                document.createTextNode('Active configured fees could not be loaded. '),
                 retryButton(retry)
             );
         }
@@ -273,21 +277,127 @@
     function renderConfiguredFees(fees) {
         const container = document.querySelector('[data-configured-fees]');
         if (!container) return;
+        const categoryOrder = [
+            'Registration',
+            'Laboratory and imaging',
+            'Therapy',
+            'Emergency',
+            'Minor treatment',
+            'Outside referral',
+            'Cashier services',
+        ];
+        const categoryForFee = (feeCode) => {
+            const prefixes = [
+                ['TICKET', 'Registration'],
+                ['TEST', 'Laboratory and imaging'],
+                ['THERAPY', 'Therapy'],
+                ['EMERGENCY', 'Emergency'],
+                ['MINOR', 'Minor treatment'],
+                ['OUTSIDE', 'Outside referral'],
+            ];
+            const match = prefixes.find(([prefix]) => feeCode.startsWith(prefix));
+            return match ? match[1] : 'Cashier services';
+        };
+        state.configuredFees = fees.map((fee) => ({
+            ...fee,
+            category: categoryForFee(fee.fee_code),
+        }));
+
+        const categorySelect = document.querySelector('[data-fee-category]');
+        if (categorySelect) {
+            const selectedCategory = categorySelect.value;
+            categorySelect.replaceChildren();
+            const allOption = document.createElement('option');
+            allOption.value = '';
+            allOption.textContent = 'All categories';
+            categorySelect.appendChild(allOption);
+            [...new Set(state.configuredFees.map((fee) => fee.category))]
+                .sort((left, right) => categoryOrder.indexOf(left) - categoryOrder.indexOf(right))
+                .forEach((category) => {
+                    const option = document.createElement('option');
+                    option.value = category;
+                    option.textContent = category;
+                    categorySelect.appendChild(option);
+                });
+            categorySelect.value = [...categorySelect.options]
+                .some((option) => option.value === selectedCategory)
+                ? selectedCategory
+                : '';
+        }
+        renderFilteredConfiguredFees();
+    }
+
+    function renderFilteredConfiguredFees() {
+        const container = document.querySelector('[data-configured-fees]');
+        if (!container) return;
+        const search = (document.querySelector('[data-fee-search]')?.value || '')
+            .trim()
+            .toLowerCase();
+        const category = document.querySelector('[data-fee-category]')?.value || '';
+        const visibleFees = state.configuredFees.filter((fee) => {
+            const searchable = `${fee.fee_code} ${fee.description} ${fee.category}`.toLowerCase();
+            return (!search || searchable.includes(search))
+                && (!category || fee.category === category);
+        });
+        const count = document.querySelector('[data-fee-count]');
+        if (count) {
+            count.textContent = visibleFees.length === state.configuredFees.length
+                ? `${state.configuredFees.length} active fees`
+                : `${visibleFees.length} of ${state.configuredFees.length} active fees`;
+        }
         container.replaceChildren();
-        if (!fees.length) {
-            container.textContent = 'No active positive-value fees are configured.';
+        if (!visibleFees.length) {
+            const empty = document.createElement('p');
+            empty.className = 'billing-fees-empty';
+            empty.textContent = state.configuredFees.length
+                ? 'No active fees match your search and category.'
+                : 'No active fees are configured.';
+            container.appendChild(empty);
             return;
         }
-        fees.forEach((fee) => {
-            const item = document.createElement('div');
+
+        visibleFees.forEach((fee) => {
+            const item = document.createElement('article');
             item.className = 'billing-fee';
-            const description = document.createElement('span');
-            description.textContent = `${fee.description} · ${fee.fee_code}${fee.is_demo ? ' · DEMO' : ''}`;
-            const amount = document.createElement('strong');
-            amount.textContent = fee.requires_manual_amount
-                ? 'Manual amount at referral workflow'
-                : (fee.amount === null ? 'Amount not configured' : money(fee.amount, fee.currency));
-            item.append(description, amount);
+            const addField = (label, value, className = '') => {
+                const field = document.createElement('div');
+                field.className = `billing-fee-field${className ? ` ${className}` : ''}`;
+                const fieldLabel = document.createElement('span');
+                fieldLabel.className = 'billing-fee-label';
+                fieldLabel.textContent = label;
+                const fieldValue = document.createElement('div');
+                fieldValue.className = 'billing-fee-value';
+                fieldValue.textContent = value;
+                field.append(fieldLabel, fieldValue);
+                item.appendChild(field);
+                return fieldValue;
+            };
+            addField('Fee', fee.description, 'billing-fee-description');
+            const code = addField('Code', fee.fee_code, 'billing-fee-code');
+            code.classList.add('billing-fee-code-pill');
+            addField('Category', fee.category, 'billing-fee-category');
+
+            const badges = addField('Status', '', 'billing-fee-status');
+            badges.classList.add('billing-fee-badges');
+            const statusBadges = [];
+            if (fee.is_demo) statusBadges.push('DEMO');
+            if (fee.requires_manual_amount) statusBadges.push('Manual amount');
+            if (fee.cashier_addable) statusBadges.push('Cashier service');
+            if (statusBadges.length === 0) statusBadges.push('Standard');
+            statusBadges.forEach((label) => {
+                const badge = document.createElement('span');
+                badge.className = 'billing-fee-badge';
+                badge.textContent = label;
+                badges.appendChild(badge);
+            });
+
+            let amount = 'Amount not configured';
+            if (fee.requires_manual_amount) {
+                amount = 'Entered at referral workflow';
+            } else if (fee.amount !== null) {
+                amount = `${fee.currency || 'SZL'} ${Number(fee.amount).toFixed(2)}`;
+            }
+            addField('Amount', amount, 'billing-fee-amount');
             container.appendChild(item);
         });
     }
@@ -814,6 +924,8 @@
         const dateRange = document.querySelector('[data-date-range]');
         const today = new Date();
         const cashierForm = document.querySelector('[data-cashier-payment]');
+        document.querySelector('[data-fee-search]')?.addEventListener('input', renderFilteredConfiguredFees);
+        document.querySelector('[data-fee-category]')?.addEventListener('change', renderFilteredConfiguredFees);
         if (dateRange) {
             const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
             dateRange.elements.from.value = dateInputValue(firstDay);

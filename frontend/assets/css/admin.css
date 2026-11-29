@@ -5,6 +5,8 @@
 .admin-welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
 .admin-welcome h1 { margin: 0 0 var(--space-2); font-family: var(--font-sans); font-size: clamp(26px, 3vw, 34px); letter-spacing: -1px; }
 .admin-action { flex: 0 0 auto; padding: 0 var(--space-4); }
+.admin-dashboard-actions, .fee-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.admin-dashboard-actions .button, .fee-page-actions .button { min-height: 44px; padding: 0 var(--space-4); }
 .admin-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--space-5); }
 .admin-stat-grid .stat-card { min-height: 145px; }
 .text-link { flex: 0 0 auto; color: var(--color-primary); font-size: var(--font-12); font-weight: 700; text-decoration: none; }
@@ -56,6 +58,8 @@
     .admin-page .dashboard-main { width: 100%; margin: 0; }
     .admin-welcome { align-items: flex-start; flex-direction: column; }
     .admin-action { min-height: 39px; }
+    .admin-dashboard-actions, .fee-page-actions { align-items: stretch; flex-direction: column; }
+    .admin-dashboard-actions .button, .fee-page-actions .button { width: 100%; }
     .admin-panel-heading { padding: var(--space-4); }
     .admin-table th, .admin-table td { padding-right: var(--space-3); padding-left: var(--space-3); }
 }

@@ -15,7 +15,31 @@
     </div>
 </section>
 <section class="admin-panel billing-panel configured-fees-panel">
-    <div class="admin-panel-heading"><div><h2>Active configured fees</h2><p>Read-only prices. Department-managed charges are added by their responsible workflows.</p></div></div>
+    <div class="admin-panel-heading billing-fees-heading">
+        <div>
+            <h2>Active configured fees</h2>
+            <p>Read-only prices. Department-managed charges are added by their responsible workflows.</p>
+        </div>
+        <div class="billing-fee-tools">
+            <label>
+                Search fees
+                <input type="search" maxlength="100" placeholder="Search code or description" data-fee-search>
+            </label>
+            <label>
+                Category
+                <select data-fee-category>
+                    <option value="">All categories</option>
+                </select>
+            </label>
+            <span class="billing-fee-count" data-fee-count aria-live="polite">Loading active fees…</span>
+            <?php if (($staff['role_name'] ?? '') === 'system_administrator'): ?>
+                <div class="billing-fee-admin-actions">
+                    <a class="button button-outline button-small" href="<?= $escape($basePath . '/frontend/admin/fees.php') ?>">Manage fees</a>
+                    <a class="button button-outline button-small" href="<?= $escape($basePath . '/frontend/admin/fees-import.php') ?>">Import fees from CSV</a>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
     <div class="billing-missing-fees" data-missing-fees hidden role="status"></div>
-    <div class="billing-fees" data-configured-fees></div>
+    <div class="billing-fees" data-configured-fees aria-live="polite"></div>
 </section>

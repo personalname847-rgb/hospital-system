@@ -13,6 +13,7 @@ does not treat the proposal as final. Routes are dispatched through
 | Administration | `POST /api/users` | `POST /api/admin/users` | Implemented; admin-only, different path/contract |
 | Administration | `PUT /api/users/{id}` | `PATCH /api/admin/users/{id}/status` | Status-only; general update not implemented |
 | Administration | — | `GET/POST /api/admin/fees`; `PATCH /api/admin/fees/{id}` | Fee-catalog management; administrator-only |
+| Administration | — | `POST /api/admin/fees/import` | CSV fee import; administrator-only, JSON rows only |
 | Reception | `POST /api/patients` | `POST /api/reception/patients` | Implemented; different path |
 | Reception | `GET /api/patients` | `GET /api/reception/patients` | Implemented; different path |
 | Reception | `GET /api/patients/{id}` | `GET /api/reception/patients/{id}` | Implemented; different path |

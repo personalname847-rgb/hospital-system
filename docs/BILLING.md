@@ -106,6 +106,46 @@ ineligible or already-paid visits return 409; missing visits or receipts return
 The project is an academic prototype; payment-provider integrations are not
 implemented.
 
+## Fee catalog view and CSV import
+
+The **Active configured fees** section on Billing / Recent payments is
+read-only. Search and category filters are calculated in the browser; category
+is derived from the fee-code prefix and is not stored in `fee_catalog`.
+Administrators can use **Manage fees** for individual changes or open the
+separate **Fee import** page for CSV imports.
+
+The import columns are `fee_code`, `description`, optional `category`,
+`amount`, `currency_code`, `is_active`, and `cashier_addable`. Category is
+preview-only. CSVs are read in browser memory and normalized rows are sent as
+JSON to `POST /api/admin/fees/import`; the CSV is never saved to the server or
+queued offline. The endpoint requires a system administrator and the existing
+CSRF token. Imports are limited to 1 MB and 500 rows, revalidated on the
+server, and applied in one transaction. Re-importing unchanged rows does not
+change fee data.
+The current-fee API supports an `offset` query parameter in 250-row pages so
+the export and deactivation preview include the complete catalog.
+
+The JSON request contains `file_name`, `mark_demo`, `deactivate_missing`,
+`skip_errors`, and `rows`; each row contains the fee columns above plus its
+source row number. The response reports `created`, `updated`, `unchanged`,
+`skipped`, `rejected`, and `deactivated` counts. A rejected import applies no
+fee changes; when **Skip error rows** is selected, only valid rows are applied.
+
+Protected workflow codes are
+`TICKET_DEMO`, `TEST_BLOOD_DEMO`, `TEST_GLUCOSE_DEMO`, `TEST_URINE_DEMO`,
+`TEST_PREGNANCY_DEMO`, `TEST_PAP_SMEAR_DEMO`, `TEST_X_RAY_DEMO`, `TEST_ECG_DEMO`,
+`THERAPY_SESSION_DEMO`, `EMERGENCY_CARE_DEMO`, `MINOR_TREATMENT_DEMO`, and
+`OUTSIDE_TESTS_MANUAL`. The importer never renames or deactivates these codes;
+the last code must remain `0.00` for manual entry. Department-managed code
+prefixes (`TICKET`, `TEST`, `THERAPY`, `MEDICATION`, `MINOR`, `EMERGENCY`,
+`OUTSIDE`) are never cashier-addable. Any forced cashier-addability change is
+shown in the preview.
+
+Imported values are academic demo configuration, not approved hospital
+tariffs. Mark-as-DEMO is enabled by default. Deactivating fees absent from a
+file is optional and disabled by default; protected workflow codes are never
+deactivated.
+
 ## Consolidated bills and pharmacy settlement
 
 The cashier's ticket queue remains the entry-payment workflow. Subsequent

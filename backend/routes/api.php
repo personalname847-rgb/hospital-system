@@ -14,6 +14,7 @@ function dispatchApiRequest(string $method, string $path): void
         '/api/auth/roles' => ['GET'],
         '/api/admin/users' => ['GET', 'POST'],
         '/api/admin/fees' => ['GET', 'POST'],
+        '/api/admin/fees/import' => ['POST'],
         '/api/admin/roles' => ['GET'],
         '/api/admin/audit-log' => ['GET'],
         '/api/admin/reports' => ['GET'],
@@ -299,6 +300,7 @@ function dispatchApiRequest(string $method, string $path): void
             'GET' => 'handleAdminFeesGet',
             'POST' => 'handleAdminFeeCreate',
         ],
+        '/api/admin/fees/import' => 'handleAdminFeesImport',
         '/api/admin/roles' => 'handleAdminRolesGet',
         '/api/admin/audit-log' => 'handleAdminAuditLogGet',
         '/api/admin/reports' => 'handleAdminReportsGet',
@@ -365,7 +367,18 @@ function dispatchApiRequest(string $method, string $path): void
                         'search' => 'Enter plain text to search.',
                     ], 422);
                 }
-                handleAdminFeesGet($search);
+                $offset = $_GET['offset'] ?? '0';
+                $validatedOffset = is_string($offset)
+                    ? filter_var($offset, FILTER_VALIDATE_INT, [
+                        'options' => ['min_range' => 0],
+                    ])
+                    : false;
+                if ($validatedOffset === false) {
+                    jsonError('A valid fee-list offset is required.', [
+                        'offset' => 'Use a non-negative whole number.',
+                    ], 422);
+                }
+                handleAdminFeesGet($search, $validatedOffset);
             } else {
                 handleAdminFeeCreate();
             }
