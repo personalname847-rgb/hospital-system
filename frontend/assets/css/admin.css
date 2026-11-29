@@ -7,28 +7,9 @@
 .admin-action { flex: 0 0 auto; padding: 0 var(--space-4); }
 .admin-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--space-5); }
 .admin-stat-grid .stat-card { min-height: 145px; }
-.admin-panel { overflow: hidden; border: 1px solid var(--color-border-soft); border-radius: var(--radius-lg); background: var(--color-white); box-shadow: var(--shadow-card); }
-.admin-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-4); border-bottom: 1px solid var(--color-primary-soft); }
-.admin-panel-heading h2 { margin: 0 0 var(--space-1); font-size: var(--font-14); letter-spacing: -0.2px; }
-.admin-panel-heading p { margin: 0; color: var(--color-subtle); font-size: var(--font-12); line-height: 1.5; }
 .text-link { flex: 0 0 auto; color: var(--color-primary); font-size: var(--font-12); font-weight: 700; text-decoration: none; }
 .text-link:hover { color: var(--color-primary-strong); text-decoration: underline; }
-.table-wrap { width: 100%; min-width: 0; overflow-x: auto; }
-.admin-table { width: 100%; border-collapse: collapse; text-align: left; }
-.admin-table th { padding: var(--space-3) var(--space-4); background: var(--color-surface-soft); color: var(--color-subtle); font-size: var(--font-12); font-weight: 700; letter-spacing: .45px; white-space: nowrap; }
-.admin-table td { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-primary-soft); color: var(--color-muted); font-size: var(--font-12); white-space: nowrap; }
-.admin-table td strong { color: var(--color-text); font-size: var(--font-12); font-weight: 600; }
-.role-badge, .status-badge { display: inline-flex; align-items: center; border-radius: var(--radius-pill); font-size: var(--font-12); line-height: 1; text-transform: capitalize; }
-.role-badge { padding: var(--space-1) var(--space-2); background: var(--color-primary-soft); color: var(--color-muted); }
-.status-badge { gap: var(--space-1); padding: var(--space-1) var(--space-2); background: var(--color-success-soft); color: var(--color-success); }
-.status-badge::before { width: 6px; height: 6px; border-radius: 50%; background: var(--color-muted); content: ''; }
-.status-badge.inactive { background: var(--color-primary-subtle); color: var(--color-muted); }
-.status-badge.inactive::before { background: var(--color-faint); }
-.admin-empty, .table-message { padding: var(--space-5) var(--space-4) !important; color: var(--color-subtle) !important; font-size: var(--font-12) !important; text-align: center; white-space: normal !important; }
 .admin-footnote, .table-footnote { margin: var(--space-3) var(--space-1) 0; color: var(--color-faint); font-size: var(--font-12); line-height: 1.5; }
-.admin-notice { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-3); border: 1px solid var(--color-success-border); border-radius: var(--radius-md); background: var(--color-primary-subtle); color: var(--color-success-strong); font-size: var(--font-12); line-height: 1.5; }
-.admin-notice.error { border-color: var(--color-danger-border); background: var(--color-danger-soft); color: var(--color-danger); }
-.admin-notice.success { border-color: var(--color-success-border); background: var(--color-primary-subtle); color: var(--color-success-strong); }
 .monitoring-panel { margin-top: var(--space-5); }
 .monitoring-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); padding: var(--space-4) var(--space-4); }
 .monitoring-filters label { display: grid; min-width: 150px; gap: var(--space-1); color: var(--color-text); font-size: var(--font-12); font-weight: 700; }

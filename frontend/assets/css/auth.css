@@ -1,4 +1,5 @@
 @import url("tokens.css");
+@import url("components.css");
 
 * { box-sizing: border-box; }
 
@@ -268,24 +269,6 @@ a { color: inherit; }
 .section-heading h2, .activity-heading h2 { margin: 0 0 var(--space-1); font-family: var(--font-sans); font-size: var(--font-16); letter-spacing: -0.35px; }
 .section-heading p, .activity-heading p { margin: 0; color: var(--color-subtle); font-size: var(--font-12); }
 .demo-badge { padding: var(--space-1) var(--space-2); border-radius: var(--radius-xs); background: var(--color-primary-soft); color: var(--color-muted); font-size: var(--font-12); font-weight: 700; letter-spacing: 0.7px; }
-.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
-.stat-card { min-height: 154px; padding: var(--space-4); border: 1px solid var(--color-border-soft); border-radius: var(--radius-md); background: var(--color-white); box-shadow: var(--shadow-card); }
-.stat-icon { display: grid; width: 30px; height: 30px; place-items: center; margin-bottom: var(--space-3); border-radius: var(--radius-md); font-size: var(--font-16); }
-.stat-icon-teal { background: var(--color-primary-soft); color: var(--color-primary); }
-.stat-icon-blue { background: var(--color-accent-blue-soft); color: var(--color-accent-blue); }
-.stat-icon-amber { background: var(--color-accent-amber-soft); color: var(--color-accent-amber); }
-.stat-icon-violet { background: var(--color-accent-violet-soft); color: var(--color-accent-violet); }
-.stat-card p { margin: 0 0 var(--space-2); color: var(--color-muted); font-size: var(--font-12); }
-.stat-card strong { display: block; margin-bottom: var(--space-1); color: var(--color-text-strong); font-family: var(--font-sans); font-size: var(--font-24); font-weight: 700; }
-.stat-card > span { color: var(--color-faint); font-size: var(--font-12); }
-.stat-card .loading-skeleton {
-    background-image: linear-gradient(
-        90deg,
-        var(--color-primary-soft) 20%,
-        var(--color-primary-border) 45%,
-        var(--color-primary-soft) 70%
-    );
-}
 .dashboard-summary-error {
     display: flex;
     min-height: 154px;
