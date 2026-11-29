@@ -22,6 +22,18 @@ function readJsonRequest(): array
     return $data;
 }
 
+function recordAuthAudit(PDO $database, ?int $userId, string $action): void
+{
+    $statement = $database->prepare(
+        'INSERT INTO audit_log (user_id, action)
+         VALUES (:user_id, :action)'
+    );
+    $statement->execute([
+        'user_id' => $userId,
+        'action' => $action,
+    ]);
+}
+
 function loginAttemptIpAddress(): string
 {
     $address = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
@@ -143,6 +155,7 @@ function handleAuthLogin(): void
         try {
             $database = getDatabaseConnection();
             recordLoginFailure($database, $normalizedUsername);
+            recordAuthAudit($database, null, 'auth.login.failure');
         } catch (Throwable $exception) {
             error_log('Unable to record login attempt.');
         }
@@ -151,6 +164,7 @@ function handleAuthLogin(): void
 
     try {
         clearLoginFailures($database, $normalizedUsername);
+        recordAuthAudit($database, (int) $user['user_id'], 'auth.login.success');
     } catch (Throwable $exception) {
         error_log('Unable to clear login attempts after successful sign-in.');
     }
@@ -173,6 +187,15 @@ function handleAuthLogin(): void
 function handleAuthLogout(): void
 {
     requireCsrfRequest();
+    try {
+        $database = getDatabaseConnection();
+        $user = getAuthenticatedUser($database);
+        if ($user !== null) {
+            recordAuthAudit($database, (int) $user['user_id'], 'auth.logout');
+        }
+    } catch (Throwable $exception) {
+        error_log('Unable to record logout audit row.');
+    }
     $_SESSION = [];
 
     if (ini_get('session.use_cookies')) {
@@ -300,6 +323,8 @@ function handleAuthRegister(): void
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             'display_name' => trim($displayName),
         ]);
+        $actor = requireAdministrator($database);
+        recordAuthAudit($database, (int) $actor['user_id'], 'admin.account.created:' . $username);
 
         jsonSuccess('Staff account created.', [
             'user' => [

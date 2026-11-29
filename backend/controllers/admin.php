@@ -297,7 +297,7 @@ function handleAdminFeeUpdate(string $feeId): void
 function handleAdminUserCreate(): void
 {
     $database = getDatabaseConnection();
-    requireAdministrator($database);
+    $admin = requireAdministrator($database);
     requireCsrfRequest();
 
     $input = readJsonRequest();
@@ -356,6 +356,7 @@ function handleAdminUserCreate(): void
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             'display_name' => trim($displayName),
         ]);
+        recordAuthAudit($database, (int) $admin['user_id'], 'admin.account.created:' . $username);
 
         jsonSuccess('Staff account created.', [
             'user' => [
@@ -549,6 +550,14 @@ function handleAdminUserStatus(string $userId): void
         $updateStatement->execute([
             'is_active' => $isActive ? 1 : 0,
             'user_id' => $targetUserId,
+        ]);
+        $audit = $database->prepare(
+            'INSERT INTO audit_log (user_id, action)
+             VALUES (:user_id, :action)'
+        );
+        $audit->execute([
+            'user_id' => (int) $currentAdmin['user_id'],
+            'action' => 'admin.account.status:' . $targetUserId . ':' . ($isActive ? 'active' : 'inactive'),
         ]);
         $database->commit();
 
