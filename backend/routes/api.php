@@ -255,18 +255,6 @@ function dispatchApiRequest(string $method, string $path): void
         try {
             $database = getDatabaseConnection();
             $database->query('SELECT 1')->fetchColumn();
-            $schemaStatement = $database->prepare(
-                'SELECT COUNT(*)
-                 FROM information_schema.COLUMNS
-                 WHERE TABLE_SCHEMA = DATABASE()
-                   AND TABLE_NAME = :table_name
-                   AND COLUMN_NAME = :column_name'
-            );
-            $schemaStatement->execute([
-                'table_name' => 'specialist_referrals',
-                'column_name' => 'accepted_at',
-            ]);
-            $specialistAcceptedAtMissing = (int) $schemaStatement->fetchColumn() === 0;
         } catch (PDOException $exception) {
             error_log('Database health check failed: ' . $exception->getMessage());
             jsonError(
@@ -283,17 +271,17 @@ function dispatchApiRequest(string $method, string $path): void
             );
         }
 
-        jsonSuccess(
-            'Backend and database are available.',
-            [
-                'status' => 'ok',
-                'database' => 'connected',
-                'schema_outdated' => $specialistAcceptedAtMissing,
-                'missing_schema' => $specialistAcceptedAtMissing
-                    ? ['specialist_referrals.accepted_at']
-                    : [],
-            ]
-        );
+        $health = [
+            'status' => 'ok',
+            'database' => 'connected',
+        ];
+        $user = getAuthenticatedUser($database);
+        if ($user !== null && $user['role_name'] === 'system_administrator') {
+            $missingSchema = getMissingSchemaUpdates($database);
+            $health['schema_outdated'] = $missingSchema !== [];
+            $health['missing_schema'] = $missingSchema;
+        }
+        jsonSuccess('Backend and database are available.', $health);
     }
 
     $handlers = [

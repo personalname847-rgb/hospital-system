@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../backend/middleware/admin_page.php';
+require_once __DIR__ . '/../../backend/helpers/schema_check.php';
 
 $context = requireAdministratorPage();
 $database = $context['database'];
@@ -56,24 +57,17 @@ $databaseSettings = getDatabaseSettings();
 $dbUser = $databaseSettings['user'];
 $dbPassword = $databaseSettings['password'];
 $rootDatabaseWarning = $dbUser === 'root' && $dbPassword === '';
-$missingMigrations = [];
+$missingSchemaUpdates = [];
+$schemaCheckFailed = false;
 try {
-    $acceptedAtStatement = $database->prepare(
-        'SELECT COUNT(*)
-         FROM information_schema.COLUMNS
-         WHERE TABLE_SCHEMA = DATABASE()
-           AND TABLE_NAME = :table_name
-           AND COLUMN_NAME = :column_name'
-    );
-    $acceptedAtStatement->execute([
-        'table_name' => 'specialist_referrals',
-        'column_name' => 'accepted_at',
-    ]);
-    if ((int) $acceptedAtStatement->fetchColumn() === 0) {
-        $missingMigrations[] = '20261129_specialist_accepted_at_guard.sql';
-    }
+    $missingSchemaUpdates = getMissingSchemaUpdates($database);
 } catch (PDOException $exception) {
-    error_log('Unable to check specialist migration state: ' . $exception->getMessage());
+    error_log('Unable to check database schema updates: ' . $exception->getMessage());
+    $schemaCheckFailed = true;
+}
+$schemaUpdatesByMigration = [];
+foreach ($missingSchemaUpdates as $update) {
+    $schemaUpdatesByMigration[$update['migration']][] = $update['object'];
 }
 
 $escape = static function ($value): string {
@@ -120,11 +114,17 @@ $escape = static function ($value): string {
                         Database warning: the application is connected as root with an empty password. Configure a dedicated MySQL account using <code>docs/DATABASE_SETUP.md</code>.
                     </div>
                 <?php endif; ?>
-                <?php if ($missingMigrations !== []): ?>
+                <?php if ($schemaCheckFailed): ?>
                     <div class="admin-notice error" role="alert">
-                        Database migrations still need importing: <?= $escape(implode(', ', $missingMigrations)) ?>.
+                        Database updates could not be checked. Review the PHP error log.
                     </div>
                 <?php endif; ?>
+                <?php foreach ($schemaUpdatesByMigration as $migration => $objects): ?>
+                    <div class="admin-notice error" role="alert">
+                        Database is missing updates: <?= $escape(implode(', ', $objects)) ?>
+                        &ndash; import <code><?= $escape($migration) ?></code>.
+                    </div>
+                <?php endforeach; ?>
 
                 <div class="section-heading">
                     <div>

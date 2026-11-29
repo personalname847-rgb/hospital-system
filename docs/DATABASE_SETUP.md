@@ -1,10 +1,10 @@
 # Database setup
 
-This is an academic prototype. The local demo account may remain `root` with an empty password on a private XAMPP machine. Shared or presentation machines should use a dedicated restricted account.
+This is an academic prototype. Use fictional demo records only. On a private XAMPP machine, the local demo account may remain `root` with an empty password; shared or presentation machines should use a dedicated restricted account.
 
-## Migration import order
+## Fresh database import order
 
-Import `database/hosp.sql` first. Then import these migrations once, in order:
+Select the `hospital_system` database in phpMyAdmin before importing. Import `database/hosp.sql` first, then import every migration below once, in order. Do not edit `hosp.sql` to add migration-only objects.
 
 1. `20261107_stage3_nursing.sql`
 2. `20261107_stage4_doctor.sql`
@@ -22,7 +22,15 @@ Import `database/hosp.sql` first. Then import these migrations once, in order:
 14. `20261129_specialist_acceptance_compat.sql`
 15. `20261129_specialist_accepted_at_guard.sql`
 
-Import migrations using root or another MySQL administrator account in phpMyAdmin or the MySQL client. The restricted application account described below is enough to run the app but should not be used to import schema migrations.
+Use a MySQL administrator account to import schema files. The compatibility and guard migrations at the end are repeatable checks for `specialist_referrals.accepted_at`; the other migrations are not all repeatable. For an existing installation, compare against this list and import only files not already applied rather than rerunning earlier `ALTER TABLE` statements.
+
+After importing, open `/backend/index.php?route=/api/health` while signed in as a system administrator. The response includes the missing schema objects and their fixing files only for administrators. The admin dashboard also displays any missing updates.
+
+## Troubleshooting SQL errors
+
+- Apache/PHP error log: `C:\xampp\apache\logs\error.log`. Search for `Unhandled API error for GET` and `SQLSTATE[`. The API returns a generic JSON 500; PDO details stay in this server-side log.
+- MySQL/MariaDB error log: `C:\xampp\mysql\data\mysql_error.log`. Search for `ERROR`, `Unknown database`, and `Can't connect`.
+- If XAMPP services are stopped, start Apache and MySQL in the XAMPP Control Panel before testing the site. Do not interpret curl connection error `curl: (7)` as an endpoint response.
 
 ## Create the restricted Windows XAMPP account
 
