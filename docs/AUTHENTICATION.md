@@ -40,7 +40,7 @@ Run it from PowerShell:
 ```
 
 The database environment variables must be available to that PowerShell
-process. Use a password of 8-4096 characters with at least one uppercase
+process. Use a password of 12-4096 characters with at least one uppercase
 letter, lowercase letter, number, and special character. After successful setup,
 delete `backend/setup/create_admin.php` or move it outside the web project.
 The script also refuses subsequent initial setup attempts. Password input is
@@ -67,12 +67,52 @@ returned by successful login and `GET /api/auth/me`.
 | GET | `/api/admin/roles` | System administrator | Lists roles for staff management |
 | POST | `/api/admin/users` | System administrator + CSRF | Creates a user with `display_name`, `username`, `password`, `role_id` |
 | PATCH | `/api/admin/users/{id}/status` | System administrator + CSRF | Updates `is_active` to `true` or `false` |
+| PATCH | `/api/admin/users/{id}/password` | System administrator + CSRF | Resets a staff password using the shared password policy |
+| PATCH | `/api/admin/users/{id}/unlock` | System administrator + CSRF | Clears recent login attempts for that account |
+
+### Dedicated MySQL application account
+
+For a non-root demo or presentation machine, create a dedicated account that
+can access only `hospital_system`:
+
+```sql
+CREATE USER 'hospital_app'@'localhost' IDENTIFIED BY 'replace_with_a_local_demo_password';
+GRANT SELECT, INSERT, UPDATE, DELETE ON hospital_system.* TO 'hospital_app'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Set it in Apache/XAMPP environment variables and restart Apache:
+
+```powershell
+[Environment]::SetEnvironmentVariable('HOSPITAL_DB_USER', 'hospital_app', 'Process')
+[Environment]::SetEnvironmentVariable('HOSPITAL_DB_PASSWORD', 'replace_with_a_local_demo_password', 'Process')
+```
+
+For a persistent Windows user or machine environment, set the same variables
+through System Properties. Do not commit a real password to the repository.
+The demo default remains `root` with an empty password, and the administrator
+dashboard warns when that fallback is in use.
+
+### Password, lockout, session, and headers
+
+- Staff passwords use the same rule everywhere: 12-4096 characters, with
+  uppercase, lowercase, digit, and symbol characters.
+- Failed username/IP login attempts are limited to five within 10 minutes.
+  The sixth and later attempt returns HTTP 429 for 10 minutes with a generic
+  message. Administrators can unlock an account from Staff Accounts.
+- Only administrator accounts can manage staff accounts; the only-administrator
+  account cannot be permanently disabled or locked out of the application.
+- Sessions expire after 30 minutes of inactivity. Protected API calls return
+  HTTP 401 and the frontend shows a session-expired message before redirecting.
+- PHP/API responses send nosniff, deny framing, no-referrer, restricted
+  permissions, and the project's self-only CSP headers. Authenticated pages use
+  `Cache-Control: no-store, private`.
 
 Public signup is disabled in application configuration and is not controlled
 by an environment-variable override. The signup page displays a closed
 registration message. Both `/api/auth/register` and `/api/admin/users` require
 an authenticated system administrator; only the administrator-managed
-endpoints can assign staff roles. Registration requires a password of 8-4096
+endpoints can assign staff roles. Registration requires a password of 12-4096
 characters with at least one uppercase letter, lowercase letter, number, and
 special character, plus a matching confirmation. Password hashes are never
 returned.

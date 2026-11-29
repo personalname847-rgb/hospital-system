@@ -99,7 +99,9 @@ Required because the course requirements say so (FR-43, FR-44) or because it is 
 - **Do not show raw SQL errors or stack traces** in API responses; return a generic message.
 - **Fictional sample data only.** No real patients, ever.
 
-**Explicitly out of scope** (do not implement, do not nag about): additional CSRF protections beyond the existing authentication token, rate limiting, lockouts, HTTPS, cookie hardening beyond PHP defaults, input sanitisation libraries, file-upload validation (avoid uploads entirely), encryption at rest, penetration-style hardening. If something is skipped, a one-line "not implemented (school project)" note in docs is enough.
+**Session and account hardening now implemented for this project:** login attempt limiting, security headers, 30-minute idle session timeout, and the shared 12-character password policy with upper/lowercase, digit, and symbol requirements. Administrators can unlock login attempts and reset staff passwords.
+
+**Explicitly out of scope** (do not implement, do not nag about): additional CSRF protections beyond the existing authentication token, HTTPS, input sanitisation libraries, file-upload validation (avoid uploads entirely), encryption at rest, penetration-style hardening. If something is skipped, a one-line "not implemented (school project)" note in docs is enough.
 
 ## 6. Architecture and folders
 

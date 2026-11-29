@@ -30,24 +30,33 @@ preg_match('/^./us', (string) $admin['display_name'], $initialMatch);
 $adminInitial = $initialMatch[0] ?? 'A';
 
 try {
-    $totalStaff = (int) $database->query('SELECT COUNT(*) FROM users')->fetchColumn();
-    $activeStaff = (int) $database->query(
-        'SELECT COUNT(*) FROM users WHERE is_active = 1'
-    )->fetchColumn();
+    $totalStatement = $database->prepare('SELECT COUNT(*) FROM users');
+    $totalStatement->execute();
+    $totalStaff = (int) $totalStatement->fetchColumn();
+    $activeStatement = $database->prepare('SELECT COUNT(*) FROM users WHERE is_active = 1');
+    $activeStatement->execute();
+    $activeStaff = (int) $activeStatement->fetchColumn();
     $inactiveStaff = $totalStaff - $activeStaff;
-    $recentStatement = $database->query(
+    $recentStatement = $database->prepare(
         'SELECT u.display_name, u.username, u.created_at, r.role_name
          FROM users u
          INNER JOIN roles r ON r.role_id = u.role_id
          ORDER BY u.created_at DESC, u.user_id DESC
          LIMIT 6'
     );
+    $recentStatement->execute();
     $recentUsers = $recentStatement->fetchAll();
 } catch (PDOException $exception) {
     error_log('Unable to load administrator dashboard: ' . $exception->getMessage());
     http_response_code(503);
     exit('The administration dashboard is temporarily unavailable.');
 }
+
+$dbUser = getenv('HOSPITAL_DB_USER');
+$dbPassword = getenv('HOSPITAL_DB_PASSWORD');
+$dbUser = is_string($dbUser) && $dbUser !== '' ? $dbUser : 'root';
+$dbPassword = is_string($dbPassword) ? $dbPassword : '';
+$rootDatabaseWarning = $dbUser === 'root' && $dbPassword === '';
 
 $escape = static function ($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -88,6 +97,11 @@ $escape = static function ($value): string {
                 </div>
 
                 <div class="admin-notice" data-admin-message role="status" aria-live="polite" hidden></div>
+                <?php if ($rootDatabaseWarning): ?>
+                    <div class="admin-notice error" role="alert">
+                        Demo database warning: the application is connected as root with an empty password. Configure a dedicated MySQL account before using shared or presentation systems.
+                    </div>
+                <?php endif; ?>
 
                 <div class="section-heading">
                     <div>
