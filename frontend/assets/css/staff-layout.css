@@ -90,12 +90,16 @@
     text-transform: uppercase;
 }
 .staff-layout .side-link { gap: var(--space-2); }
+<<<<<<< HEAD
 .staff-layout .side-link {
     min-width: 0;
     min-height: 44px;
     padding-block: var(--space-2);
     white-space: normal;
 }
+=======
+.staff-layout .side-link { min-width: 0; min-height: 44px; }
+>>>>>>> d32c08c22217917abe5754a303323921d11a521d
 .staff-layout .side-link-icon {
     display: inline-flex;
     width: 20px;
@@ -107,6 +111,7 @@
     width: auto;
     flex: 1 1 auto;
     min-width: 0;
+<<<<<<< HEAD
     overflow-wrap: anywhere;
     white-space: normal;
 }
@@ -119,6 +124,13 @@
     background: linear-gradient(transparent, var(--color-white));
     content: "";
     pointer-events: none;
+=======
+    color: var(--color-muted);
+    font-size: var(--font-12);
+    overflow-wrap: anywhere;
+    text-align: left;
+    white-space: normal;
+>>>>>>> d32c08c22217917abe5754a303323921d11a521d
 }
 .staff-layout .carebridge-sidebar--compact .side-nav { gap: var(--space-1); }
 .staff-layout .carebridge-sidebar--compact .sidebar-group-title { display: none; }

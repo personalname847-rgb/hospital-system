@@ -11,6 +11,7 @@ require_once __DIR__ . '/helpers/response.php';
 require_once __DIR__ . '/helpers/password_policy.php';
 require_once __DIR__ . '/helpers/billing.php';
 require_once __DIR__ . '/helpers/idempotency.php';
+require_once __DIR__ . '/helpers/schema_check.php';
 require_once __DIR__ . '/middleware/auth.php';
 require_once __DIR__ . '/controllers/auth.php';
 require_once __DIR__ . '/controllers/admin.php';
@@ -57,7 +58,17 @@ if ($requestPath === '' || $requestPath[0] !== '/') {
     $requestPath = '/' . $requestPath;
 }
 
-dispatchApiRequest(
-    strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'),
-    $requestPath
-);
+try {
+    dispatchApiRequest(
+        strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'),
+        $requestPath
+    );
+} catch (Throwable $exception) {
+    error_log(sprintf(
+        'Unhandled API error for %s %s: %s',
+        strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'),
+        $requestPath,
+        $exception->getMessage()
+    ));
+    jsonError('The request could not be completed.', [], 500);
+}

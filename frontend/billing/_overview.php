@@ -3,9 +3,14 @@
     <div class="billing-demo-badge">CARD / MEDICAL AID SIMULATED</div>
 </div>
 <section class="billing-stats" aria-label="Billing summary">
-    <article><span>Outstanding bills</span><strong data-billing-stat="outstanding_bills">—</strong></article>
-    <article><span>Visits awaiting payment</span><strong data-billing-stat="awaiting_payment_visits">—</strong></article>
-    <article><span>Partially paid bills</span><strong data-billing-stat="partially_paid_bills">—</strong></article>
-    <article><span>Fully paid bills</span><strong data-billing-stat="fully_paid_bills">—</strong></article>
-    <article class="billing-received-stat"><span>Payments received this month</span><strong data-billing-stat="payments_received">—</strong></article>
+    <article class="stat-card"><span>Outstanding bills</span><strong data-billing-stat="outstanding_bills">—</strong></article>
+    <article class="stat-card"><span>Visits awaiting payment</span><strong data-billing-stat="awaiting_payment_visits">—</strong></article>
+    <article class="stat-card">
+        <span>Bills by payment status</span>
+        <div class="billing-stat-breakdown">
+            <div><small>Partially paid</small><strong data-billing-stat="partially_paid_bills">—</strong></div>
+            <div><small>Fully paid</small><strong data-billing-stat="fully_paid_bills">—</strong></div>
+        </div>
+    </article>
+    <article class="stat-card"><span>Payments received this month</span><strong data-billing-stat="payments_received">—</strong></article>
 </section>

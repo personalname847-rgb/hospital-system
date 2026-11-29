@@ -256,6 +256,7 @@ function dispatchApiRequest(string $method, string $path): void
         try {
             $database = getDatabaseConnection();
             $database->query('SELECT 1')->fetchColumn();
+<<<<<<< HEAD
             $schemaStatement = $database->prepare(
                 'SELECT COUNT(*)
                  FROM information_schema.COLUMNS
@@ -283,6 +284,8 @@ function dispatchApiRequest(string $method, string $path): void
                     $connectedAs = $databaseUsername;
                 }
             }
+=======
+>>>>>>> d32c08c22217917abe5754a303323921d11a521d
         } catch (PDOException $exception) {
             error_log('Database health check failed: ' . $exception->getMessage());
             jsonError(
@@ -299,6 +302,7 @@ function dispatchApiRequest(string $method, string $path): void
             );
         }
 
+<<<<<<< HEAD
         $healthData = [
             'status' => 'ok',
             'database' => 'connected',
@@ -312,6 +316,19 @@ function dispatchApiRequest(string $method, string $path): void
         }
 
         jsonSuccess('Backend and database are available.', $healthData);
+=======
+        $health = [
+            'status' => 'ok',
+            'database' => 'connected',
+        ];
+        $user = getAuthenticatedUser($database);
+        if ($user !== null && $user['role_name'] === 'system_administrator') {
+            $missingSchema = getMissingSchemaUpdates($database);
+            $health['schema_outdated'] = $missingSchema !== [];
+            $health['missing_schema'] = $missingSchema;
+        }
+        jsonSuccess('Backend and database are available.', $health);
+>>>>>>> d32c08c22217917abe5754a303323921d11a521d
     }
 
     $handlers = [

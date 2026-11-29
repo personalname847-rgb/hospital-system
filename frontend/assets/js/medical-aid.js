@@ -25,15 +25,60 @@
         return payload.data || {};
     }
 
-    function showMessage(text, success = false) {
-        message.textContent = text;
+    function showMessage(text, success = false, retry = null) {
+        message.replaceChildren(document.createTextNode(text));
         message.classList.toggle('error', !success);
         message.classList.toggle('success', success);
         message.hidden = false;
+        if (retry) {
+            message.append(document.createTextNode(' '));
+            const button = node('button', 'Retry', 'button button-outline button-small');
+            button.type = 'button';
+            button.addEventListener('click', retry);
+            message.appendChild(button);
+        }
         if (window.CareBridgeToast) {
             window.CareBridgeToast.show(text, success ? 'success' : 'error');
         }
         message.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    function showPendingLoadErrors(text, retry) {
+        const bodyContent = document.querySelector('[data-medical-aid-body]');
+        if (!bodyContent) return;
+        bodyContent.querySelectorAll(
+            'tbody, [data-dashboard-stats], [data-member-details], [data-claim-detail]'
+        ).forEach((target) => {
+            if (!/^Loading\b/i.test(target.textContent.trim())) return;
+            const button = node('button', 'Retry', 'button button-outline button-small');
+            button.type = 'button';
+            button.addEventListener('click', retry);
+            if (target.tagName === 'TBODY') {
+                const firstCell = target.querySelector('td');
+                const columns = firstCell ? firstCell.colSpan : 1;
+                const row = node('tr');
+                const errorCell = cell(row, text, { colSpan: columns });
+                errorCell.append(document.createTextNode(' '), button);
+                target.replaceChildren(row);
+            } else {
+                target.replaceChildren(node('p', text), button);
+            }
+        });
+    }
+
+    async function retryCurrentPage() {
+        message.hidden = true;
+        try {
+            await initializePage();
+        } catch (error) {
+            showLoadError(error);
+        }
+    }
+
+    function showLoadError(error) {
+        const retry = () => retryCurrentPage();
+        showMessage(error.message, false, retry);
+        showPendingLoadErrors(error.message, retry);
     }
 
     function node(tag, value = '', className = '') {
@@ -1033,7 +1078,7 @@
             bindForms();
             await initializePage();
         } catch (error) {
-            showMessage(error.message);
+            showLoadError(error);
         }
     });
 })();

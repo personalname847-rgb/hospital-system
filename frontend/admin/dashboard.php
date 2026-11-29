@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../backend/middleware/admin_page.php';
+require_once __DIR__ . '/../../backend/helpers/schema_check.php';
 
 $context = requireAdministratorPage();
 $database = $context['database'];
@@ -54,27 +55,28 @@ try {
     exit('The administration dashboard is temporarily unavailable.');
 }
 
+<<<<<<< HEAD
 $connectedDatabaseUser = explode('@', $currentDatabaseUser, 2)[0];
 $rootDatabaseWarning = strcasecmp($connectedDatabaseUser, 'root') === 0
     && $databaseSettings['password'] === '';
 $missingMigrations = [];
+=======
+$databaseSettings = getDatabaseSettings();
+$dbUser = $databaseSettings['user'];
+$dbPassword = $databaseSettings['password'];
+$rootDatabaseWarning = $dbUser === 'root' && $dbPassword === '';
+$missingSchemaUpdates = [];
+$schemaCheckFailed = false;
+>>>>>>> d32c08c22217917abe5754a303323921d11a521d
 try {
-    $acceptedAtStatement = $database->prepare(
-        'SELECT COUNT(*)
-         FROM information_schema.COLUMNS
-         WHERE TABLE_SCHEMA = DATABASE()
-           AND TABLE_NAME = :table_name
-           AND COLUMN_NAME = :column_name'
-    );
-    $acceptedAtStatement->execute([
-        'table_name' => 'specialist_referrals',
-        'column_name' => 'accepted_at',
-    ]);
-    if ((int) $acceptedAtStatement->fetchColumn() === 0) {
-        $missingMigrations[] = '20261129_specialist_accepted_at_guard.sql';
-    }
+    $missingSchemaUpdates = getMissingSchemaUpdates($database);
 } catch (PDOException $exception) {
-    error_log('Unable to check specialist migration state: ' . $exception->getMessage());
+    error_log('Unable to check database schema updates: ' . $exception->getMessage());
+    $schemaCheckFailed = true;
+}
+$schemaUpdatesByMigration = [];
+foreach ($missingSchemaUpdates as $update) {
+    $schemaUpdatesByMigration[$update['migration']][] = $update['object'];
 }
 
 $escape = static function ($value): string {
@@ -122,11 +124,17 @@ $escape = static function ($value): string {
                         <button type="button" data-dismiss-root-database-warning>I understand, demo machine</button>
                     </div>
                 <?php endif; ?>
-                <?php if ($missingMigrations !== []): ?>
+                <?php if ($schemaCheckFailed): ?>
                     <div class="admin-notice error" role="alert">
-                        Database migrations still need importing: <?= $escape(implode(', ', $missingMigrations)) ?>.
+                        Database updates could not be checked. Review the PHP error log.
                     </div>
                 <?php endif; ?>
+                <?php foreach ($schemaUpdatesByMigration as $migration => $objects): ?>
+                    <div class="admin-notice error" role="alert">
+                        Database is missing updates: <?= $escape(implode(', ', $objects)) ?>
+                        &ndash; import <code><?= $escape($migration) ?></code>.
+                    </div>
+                <?php endforeach; ?>
 
                 <div class="section-heading">
                     <div>

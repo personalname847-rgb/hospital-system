@@ -29,6 +29,41 @@
                 || /^\/api\/nursing\/visits\/[1-9][0-9]*\/assessment$/.test(route));
     }
 
+    function listLoadErrorMessage(route, options = {}) {
+        const page = document.body ? document.body.dataset.page : '';
+        const billingPage = document.body ? document.body.dataset.billingPage : '';
+        const status = options.query && options.query.status;
+        const labels = {
+            '/api/billing/dashboard': billingPage === 'recent-payments'
+                ? 'Recent payments'
+                : 'Billing overview',
+            '/api/billing/patients': 'Find patient / visit',
+            '/api/billing/queue': 'Billing queue',
+            '/api/billing/ticket-queue': 'Initial ticket payments',
+            '/api/medical-aid/dashboard': 'Medical Aid overview',
+            '/api/medical-aid/providers': 'Providers',
+            '/api/medical-aid/schemes': 'Schemes',
+            '/api/medical-aid/members': page === 'verification' ? 'Verifications' : 'Members',
+            '/api/medical-aid/authorisations': 'Authorisations',
+            '/api/medical-aid/invoices': 'Invoices',
+            '/api/medical-aid/claims': page === 'pending' || status === 'pending'
+                || status === 'submitted'
+                ? 'Pending claims'
+                : (page === 'rejected' || status === 'rejected' ? 'Rejected claims' : 'Claims'),
+            '/api/medical-aid/remittances': 'Remittances',
+            '/api/medical-aid/reconciliation': 'Reconciliation',
+            '/api/medical-aid/reports': 'Reports',
+            '/api/specialists/referrals': 'Specialist referrals',
+        };
+        let label = labels[route];
+        if (!label && /^\/api\/medical-aid\/members\/[0-9]+$/.test(route)) {
+            label = 'Member details';
+        } else if (!label && /^\/api\/medical-aid\/claims\/[0-9]+$/.test(route)) {
+            label = 'Claim details';
+        }
+        return `${label || 'Requested list'} could not be loaded.`;
+    }
+
     function dispatchConnection(reachable) {
         window.dispatchEvent(new CustomEvent('carebridge:connection', {
             detail: { reachable },
@@ -87,7 +122,15 @@
             && Array.isArray(payload.data.roles);
     }
 
-    async function handleUnavailable(route, method, body, idempotencyKey, error, settings) {
+    async function handleUnavailable(
+        route,
+        method,
+        body,
+        idempotencyKey,
+        error,
+        settings,
+        options = {}
+    ) {
         dispatchConnection(false);
         if (settings.probe) {
             return {
@@ -98,7 +141,7 @@
 
         if (error && error.name === 'AbortError') {
             throw new Error(method === 'GET'
-                ? 'The requested data could not be loaded. Check your connection and retry.'
+                ? listLoadErrorMessage(route, options)
                 : 'The server could not confirm this action. Reload the page and check before retrying.');
         }
 
@@ -115,7 +158,7 @@
         }
 
         throw new Error(method === 'GET'
-            ? 'The requested data could not be loaded. Check your connection and retry.'
+            ? listLoadErrorMessage(route, options)
             : 'The server could not confirm this action. Reload the page and check before retrying.');
     }
 
@@ -188,7 +231,8 @@
                 options.body,
                 idempotencyKey,
                 error,
-                settings
+                settings,
+                options
             );
         }
 
@@ -201,7 +245,7 @@
         } catch (error) {
             if (response.status >= 500 && !settings.replay) {
                 throw new Error(method === 'GET'
-                    ? 'The specialist referral list could not be loaded (server error).'
+                    ? listLoadErrorMessage(route, options)
                     : 'The server could not confirm this action. Reload the page and check before retrying.');
             }
             if (settings.probe) {
@@ -213,7 +257,7 @@
                     payload: {
                         success: false,
                         message: method === 'GET'
-                            ? 'The requested list could not be loaded (server error).'
+                            ? listLoadErrorMessage(route, options)
                             : 'The server could not confirm this action. Reload the page and check before retrying.',
                         errors: {},
                     },
@@ -228,7 +272,7 @@
                 payload: {
                     success: false,
                     message: method === 'GET'
-                    ? 'The requested list could not be loaded (server error).'
+                    ? listLoadErrorMessage(route, options)
                     : 'The server could not confirm this action. Reload the page and check before retrying.',
                     errors: {},
                 },
@@ -242,7 +286,7 @@
                 payload: {
                     success: false,
                     message: method === 'GET'
-                        ? 'The requested list could not be loaded (server error).'
+                        ? listLoadErrorMessage(route, options)
                         : 'The server could not confirm this action. Reload the page and check before retrying.',
                     errors: {},
                 },

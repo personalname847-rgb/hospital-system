@@ -156,29 +156,87 @@
         body.appendChild(row);
     }
 
-    async function loadDashboard() {
-        const form = document.querySelector('[data-date-range]');
-        const values = form ? new FormData(form) : null;
-        const data = await parseRequest('/api/billing/dashboard', {
-            query: values ? { from: values.get('from'), to: values.get('to') } : {},
-        });
-        if (typeof data.currency === 'string') state.currencyCode = data.currency;
-        Object.entries(data.stats).forEach(([key, value]) => {
-            const element = document.querySelector(`[data-billing-stat="${key}"]`);
-            if (element) {
-                element.textContent = key === 'payments_received'
-                    ? money(value)
-                    : String(value);
+    function retryButton(retry) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'button button-outline button-small';
+        button.textContent = 'Retry';
+        button.addEventListener('click', retry);
+        return button;
+    }
+
+    function tableLoadError(selector, columns, message, retry) {
+        const body = document.querySelector(selector);
+        if (!body) return;
+        body.replaceChildren();
+        const row = document.createElement('tr');
+        const cell = appendCell(row, message, 'table-message');
+        cell.colSpan = columns;
+        cell.append(document.createTextNode(' '), retryButton(retry));
+        body.appendChild(row);
+    }
+
+    function showDashboardLoadError() {
+        const billingPage = document.body.dataset.billingPage;
+        const overviewMessage = billingPage === 'recent-payments'
+            ? 'Recent payments could not be loaded.'
+            : 'Billing overview could not be loaded.';
+        const retry = () => loadDashboard();
+
+        document.querySelectorAll('[data-billing-stat]').forEach((stat) => {
+            stat.textContent = 'Unavailable';
+            const card = stat.closest('article');
+            if (card && !card.querySelector('[data-retry-billing-dashboard]')) {
+                const button = retryButton(retry);
+                button.dataset.retryBillingDashboard = '';
+                card.appendChild(button);
             }
         });
-        renderRecentPayments(data.recent_payments);
-        renderConfiguredFees(data.configured_fees);
-        const missingFees = document.querySelector('[data-missing-fees]');
-        if (missingFees) {
-            missingFees.hidden = data.missing_fee_codes.length === 0;
-            missingFees.textContent = data.missing_fee_codes.length
-                ? `Required fee configuration is missing or has no positive amount: ${data.missing_fee_codes.join(', ')}. The related workflow must not charge an invented amount.`
-                : '';
+        tableLoadError(
+            '[data-recent-payments]',
+            8,
+            'Recent payments could not be loaded.',
+            retry
+        );
+        const fees = document.querySelector('[data-configured-fees]');
+        if (fees) {
+            fees.replaceChildren(
+                document.createTextNode('Configured fees could not be loaded. '),
+                retryButton(retry)
+            );
+        }
+    }
+
+    async function loadDashboard() {
+        try {
+            const form = document.querySelector('[data-date-range]');
+            const values = form ? new FormData(form) : null;
+            const data = await parseRequest('/api/billing/dashboard', {
+                query: values ? { from: values.get('from'), to: values.get('to') } : {},
+            });
+            document.querySelectorAll('[data-retry-billing-dashboard]').forEach((button) => {
+                button.remove();
+            });
+            if (typeof data.currency === 'string') state.currencyCode = data.currency;
+            Object.entries(data.stats).forEach(([key, value]) => {
+                const element = document.querySelector(`[data-billing-stat="${key}"]`);
+                if (element) {
+                    element.textContent = key === 'payments_received'
+                        ? money(value)
+                        : String(value);
+                }
+            });
+            renderRecentPayments(data.recent_payments);
+            renderConfiguredFees(data.configured_fees);
+            const missingFees = document.querySelector('[data-missing-fees]');
+            if (missingFees) {
+                missingFees.hidden = data.missing_fee_codes.length === 0;
+                missingFees.textContent = data.missing_fee_codes.length
+                    ? `Required fee configuration is missing or has no positive amount: ${data.missing_fee_codes.join(', ')}. The related workflow must not charge an invented amount.`
+                    : '';
+            }
+        } catch (error) {
+            showDashboardLoadError();
         }
     }
 
@@ -289,7 +347,12 @@
             });
             renderPatientVisits(data.visits);
         } catch (error) {
-            emptyTable('[data-patient-visits]', 9, error.message);
+            tableLoadError(
+                '[data-patient-visits]',
+                9,
+                'Find patient / visit could not be loaded.',
+                () => searchPatients(search)
+            );
             showMessage(error.message);
         }
     }
@@ -628,7 +691,12 @@
                 body.appendChild(row);
             });
         } catch (error) {
-            emptyTicketQueue(error.message);
+            tableLoadError(
+                '[data-billing-rows]',
+                7,
+                'Initial ticket payments could not be loaded.',
+                loadTicketQueue
+            );
         }
     }
 
