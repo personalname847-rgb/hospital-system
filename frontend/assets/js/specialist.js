@@ -103,7 +103,7 @@
         return element;
     }
 
-    function showEmptyList(text) {
+    function showEmptyList(text, allowRetry = false) {
         const list = document.querySelector('[data-referral-list]');
         if (/^Loading\b/i.test(text) && window.CareBridgeUI) {
             window.CareBridgeUI.showLoading(list, text);
@@ -111,6 +111,14 @@
         }
         list.replaceChildren();
         addText(list, 'p', text, 'specialist-empty');
+        if (allowRetry) {
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'button button-outline button-small';
+            retry.textContent = 'Retry';
+            retry.addEventListener('click', () => loadReferrals());
+            list.appendChild(retry);
+        }
     }
 
     function includesPageReferral(referral) {
@@ -160,10 +168,11 @@
                 : page === 'accepted'
                     ? 'accepted'
                     : 'active';
-            const emptyMessage = state.role !== 'system_administrator'
-                && ['dashboard', 'referrals', 'pending', 'accepted'].includes(page)
-                ? `No ${activeFilterName} referrals are assigned to specialist user ID ${state.userId}. If a referral is missing, confirm General Doctor selected this account.`
-                : emptyMessages[page] || 'No assigned referrals are available.';
+            const emptyMessage = state.role === 'system_administrator'
+                ? 'No specialist referrals are available.'
+                : (['dashboard', 'referrals', 'pending', 'accepted'].includes(page)
+                    ? `No ${activeFilterName} referrals are assigned to specialist user ID ${state.userId}. If a referral is missing, confirm General Doctor selected this account.`
+                    : emptyMessages[page] || 'No assigned referrals are available.');
             showEmptyList(emptyMessage);
             return;
         }
@@ -373,8 +382,11 @@
                 document.querySelector('[data-outcome-panel]').hidden = true;
             }
         } catch (error) {
-            showEmptyList('Unable to load referrals.');
-            showMessage(error.message);
+            showEmptyList('Unable to load specialist referrals.', true);
+            showMessage(error.status === 500
+                ? 'The specialist referral list could not be loaded (server error).'
+                : error.message,
+                'error');
         }
     }
 

@@ -97,9 +97,9 @@
         }
 
         if (error && error.name === 'AbortError') {
-            throw new Error(
-                'The server could not confirm this action. Reload the page and check before retrying.'
-            );
+            throw new Error(method === 'GET'
+                ? 'The requested data could not be loaded. Check your connection and retry.'
+                : 'The server could not confirm this action. Reload the page and check before retrying.');
         }
 
         const reference = await cachedReference(route);
@@ -114,9 +114,9 @@
             }
         }
 
-        throw new Error(
-            'The server could not confirm this action. Reload the page and check before retrying.'
-        );
+        throw new Error(method === 'GET'
+            ? 'The requested data could not be loaded. Check your connection and retry.'
+            : 'The server could not confirm this action. Reload the page and check before retrying.');
     }
 
     function showSessionExpired() {
@@ -200,7 +200,9 @@
             payload = await response.json();
         } catch (error) {
             if (response.status >= 500 && !settings.replay) {
-                throw new Error('The hospital server could not confirm this action. Reload the page and check before retrying.');
+                throw new Error(method === 'GET'
+                    ? 'The specialist referral list could not be loaded (server error).'
+                    : 'The server could not confirm this action. Reload the page and check before retrying.');
             }
             if (settings.probe) {
                 return { response, payload: { success: false, message: 'Server unavailable.' } };
@@ -210,7 +212,9 @@
                     response,
                     payload: {
                         success: false,
-                        message: 'The server could not confirm this action. Reload the page and check before retrying.',
+                        message: method === 'GET'
+                            ? 'The requested list could not be loaded (server error).'
+                            : 'The server could not confirm this action. Reload the page and check before retrying.',
                         errors: {},
                     },
                 };
@@ -223,7 +227,9 @@
                 response,
                 payload: {
                     success: false,
-                    message: 'The hospital server could not confirm this action. Reload the page and check before retrying.',
+                    message: method === 'GET'
+                    ? 'The requested list could not be loaded (server error).'
+                    : 'The server could not confirm this action. Reload the page and check before retrying.',
                     errors: {},
                 },
             };
@@ -235,7 +241,9 @@
                 response,
                 payload: {
                     success: false,
-                    message: 'The server could not confirm this action. Reload the page and check before retrying.',
+                    message: method === 'GET'
+                        ? 'The requested list could not be loaded (server error).'
+                        : 'The server could not confirm this action. Reload the page and check before retrying.',
                     errors: {},
                 },
             };
