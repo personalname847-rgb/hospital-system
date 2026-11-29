@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/security_headers.php';
+
 function jsonResponse(array $payload, int $statusCode = 200, array $headers = []): void
 {
     http_response_code($statusCode);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store, private');
-    header('X-Content-Type-Options: nosniff');
+    sendSecurityHeaders(true);
 
     foreach ($headers as $name => $value) {
         header($name . ': ' . $value);
