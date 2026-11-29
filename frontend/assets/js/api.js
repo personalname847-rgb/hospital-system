@@ -307,6 +307,15 @@
         }
     }
 
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#039;');
+    }
+
     async function healthCheck() {
         try {
             const result = await request(
@@ -346,5 +355,5 @@
         window.HospitalOfflineQueue.setReplayHandler(replay);
     }
 
-    window.CareBridgeApi = { request, healthCheck };
+    window.CareBridgeApi = { request, healthCheck, escapeHtml };
 })();

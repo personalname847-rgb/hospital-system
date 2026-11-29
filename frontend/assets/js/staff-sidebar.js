@@ -18,14 +18,18 @@
     toggle.setAttribute('aria-controls', sidebar.id);
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-label', 'Open navigation');
-    toggle.innerHTML = '<span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>';
+    for (let index = 0; index < 3; index += 1) {
+        const bar = document.createElement('span');
+        bar.setAttribute('aria-hidden', 'true');
+        toggle.appendChild(bar);
+    }
     title.prepend(toggle);
 
     const closeButton = document.createElement('button');
     closeButton.className = 'staff-sidebar-close';
     closeButton.type = 'button';
     closeButton.setAttribute('aria-label', 'Close navigation');
-    closeButton.innerHTML = '<span aria-hidden="true">×</span>';
+    closeButton.textContent = '×';
     sidebar.appendChild(closeButton);
 
     const overlay = document.createElement('button');
