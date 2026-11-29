@@ -52,11 +52,29 @@ try {
     exit('The administration dashboard is temporarily unavailable.');
 }
 
-$dbUser = getenv('HOSPITAL_DB_USER');
-$dbPassword = getenv('HOSPITAL_DB_PASSWORD');
-$dbUser = is_string($dbUser) && $dbUser !== '' ? $dbUser : 'root';
-$dbPassword = is_string($dbPassword) ? $dbPassword : '';
+$databaseSettings = getDatabaseSettings();
+$dbUser = $databaseSettings['user'];
+$dbPassword = $databaseSettings['password'];
 $rootDatabaseWarning = $dbUser === 'root' && $dbPassword === '';
+$missingMigrations = [];
+try {
+    $acceptedAtStatement = $database->prepare(
+        'SELECT COUNT(*)
+         FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = :table_name
+           AND COLUMN_NAME = :column_name'
+    );
+    $acceptedAtStatement->execute([
+        'table_name' => 'specialist_referrals',
+        'column_name' => 'accepted_at',
+    ]);
+    if ((int) $acceptedAtStatement->fetchColumn() === 0) {
+        $missingMigrations[] = '20261129_specialist_accepted_at_guard.sql';
+    }
+} catch (PDOException $exception) {
+    error_log('Unable to check specialist migration state: ' . $exception->getMessage());
+}
 
 $escape = static function ($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -99,7 +117,12 @@ $escape = static function ($value): string {
                 <div class="admin-notice" data-admin-message role="status" aria-live="polite" hidden></div>
                 <?php if ($rootDatabaseWarning): ?>
                     <div class="admin-notice error" role="alert">
-                        Demo database warning: the application is connected as root with an empty password. Configure a dedicated MySQL account before using shared or presentation systems.
+                        Database warning: the application is connected as root with an empty password. Configure a dedicated MySQL account using <code>docs/DATABASE_SETUP.md</code>.
+                    </div>
+                <?php endif; ?>
+                <?php if ($missingMigrations !== []): ?>
+                    <div class="admin-notice error" role="alert">
+                        Database migrations still need importing: <?= $escape(implode(', ', $missingMigrations)) ?>.
                     </div>
                 <?php endif; ?>
 
