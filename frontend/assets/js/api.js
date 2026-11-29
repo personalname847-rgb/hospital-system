@@ -139,7 +139,6 @@
             }
         }
         window.setTimeout(() => {
-            const projectBase = new URL('../../../', document.currentScript.src).pathname;
             window.location.replace(`${projectBase}auth/login.php?message=session-expired`);
         }, 1500);
     }
