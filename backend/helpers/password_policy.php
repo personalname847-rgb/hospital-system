@@ -6,7 +6,7 @@ function isValidAccountPassword(string $password): bool
 {
     $length = strlen($password);
 
-    return $length >= 8
+    return $length >= 12
         && $length <= 4096
         && preg_match('/[A-Z]/', $password) === 1
         && preg_match('/[a-z]/', $password) === 1

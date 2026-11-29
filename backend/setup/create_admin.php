@@ -25,7 +25,7 @@ function promptForAdminValue(string $prompt): string
 $fullName = promptForAdminValue('Administrator full name: ');
 $username = promptForAdminValue('Administrator username: ');
 $password = promptForAdminValue(
-    'Administrator password (8-4096 characters with uppercase, lowercase, number, and special character): '
+    'Administrator password (12-4096 characters with uppercase, lowercase, number, and special character): '
 );
 
 if ($fullName === '' || strlen($fullName) > 150) {
@@ -39,7 +39,7 @@ if (!preg_match('/^[A-Za-z0-9._-]{3,80}$/', $username)) {
 }
 
 if (!isValidAccountPassword($password)) {
-    fwrite(STDERR, "Password must contain 8-4096 characters, including an uppercase letter, lowercase letter, number, and special character.\n");
+    fwrite(STDERR, "Password must contain 12-4096 characters, including an uppercase letter, lowercase letter, number, and special character.\n");
     exit(1);
 }
 

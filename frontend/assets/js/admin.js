@@ -300,6 +300,13 @@
                 toggle.setAttribute('aria-label', `${toggle.textContent} ${user.display_name}`);
                 toggle.addEventListener('click', () => updateUserStatus(user, toggle));
                 actions.appendChild(toggle);
+                const reset = document.createElement('button');
+                reset.type = 'button';
+                reset.className = 'status-toggle';
+                reset.textContent = 'Reset password';
+                reset.setAttribute('aria-label', `Reset password for ${user.display_name}`);
+                reset.addEventListener('click', () => resetUserPassword(user, reset));
+                actions.appendChild(reset);
                 rows.appendChild(row);
             });
         } catch (error) {
@@ -363,6 +370,31 @@
             await loadUsers(document.querySelector('[data-user-search]')?.value.trim() || '');
         } catch (error) {
             showMessage(error.message);
+            button.disabled = false;
+        }
+    }
+
+    async function resetUserPassword(user, button) {
+        hideMessage();
+        const password = window.prompt(`Enter a new 12-character password for ${user.display_name}:`);
+        if (password === null) return;
+        button.disabled = true;
+        try {
+            const { response, payload } = await request(
+                `/api/admin/users/${user.user_id}/password`,
+                { method: 'PATCH', body: JSON.stringify({ password }) }
+            );
+            if (response.status === 401) {
+                window.location.replace(`${projectBase}auth/login.php?message=session-expired`);
+                return;
+            }
+            if (!response.ok || !payload.success) {
+                throw new Error(messageText(payload, 'Could not reset the password.'));
+            }
+            showMessage(payload.message, 'success');
+        } catch (error) {
+            showMessage(error.message);
+        } finally {
             button.disabled = false;
         }
     }

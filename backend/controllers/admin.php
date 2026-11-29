@@ -316,7 +316,7 @@ function handleAdminUserCreate(): void
         $errors['username'] = 'Use 3-80 letters, numbers, periods, underscores or hyphens.';
     }
     if (!is_string($password) || !isValidAccountPassword($password)) {
-        $errors['password'] = 'Use 8-4096 characters, including an uppercase letter, lowercase letter, number, and special character.';
+        $errors['password'] = 'Use 12-4096 characters, including an uppercase letter, lowercase letter, number, and special character.';
     }
     if ((!is_int($roleId) && !(is_string($roleId) && ctype_digit($roleId)))
         || (int) $roleId < 1) {
@@ -378,6 +378,71 @@ function handleAdminUserCreate(): void
 
         error_log('Admin staff account creation failed: ' . $exception->getMessage());
         jsonError('Unable to create the staff account right now.', [], 500);
+    }
+}
+
+function handleAdminUserPasswordReset(string $userId): void
+{
+    if (!ctype_digit($userId) || (int) $userId < 1) {
+        jsonError('A valid user ID is required.', [], 400);
+    }
+
+    $database = getDatabaseConnection();
+    $currentAdmin = requireAdministrator($database);
+    requireCsrfRequest();
+
+    $input = readJsonRequest();
+    $password = $input['password'] ?? null;
+    if (!is_string($password) || !isValidAccountPassword($password)) {
+        jsonError('The password does not meet the staff password policy.', [
+            'password' => 'Use 12-4096 characters, including an uppercase letter, lowercase letter, number, and special character.',
+        ], 422);
+    }
+
+    $targetUserId = (int) $userId;
+    if ($targetUserId === (int) $currentAdmin['user_id']) {
+        jsonError('Use a separate password-change process for your own account.', [], 409);
+    }
+
+    try {
+        $database->beginTransaction();
+        $statement = $database->prepare(
+            'SELECT u.user_id
+             FROM users u
+             INNER JOIN roles r ON r.role_id = u.role_id
+             WHERE u.user_id = :user_id
+             LIMIT 1
+             FOR UPDATE'
+        );
+        $statement->execute(['user_id' => $targetUserId]);
+        if ($statement->fetch() === false) {
+            $database->rollBack();
+            jsonError('Staff account not found.', [], 404);
+        }
+
+        $update = $database->prepare(
+            'UPDATE users SET password_hash = :password_hash WHERE user_id = :user_id'
+        );
+        $update->execute([
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            'user_id' => $targetUserId,
+        ]);
+        $audit = $database->prepare(
+            'INSERT INTO audit_log (user_id, action)
+             VALUES (:user_id, :action)'
+        );
+        $audit->execute([
+            'user_id' => (int) $currentAdmin['user_id'],
+            'action' => 'admin.password.reset:user_id=' . $targetUserId,
+        ]);
+        $database->commit();
+        jsonSuccess('Staff password reset successfully.', ['user_id' => $targetUserId]);
+    } catch (PDOException $exception) {
+        if ($database->inTransaction()) {
+            $database->rollBack();
+        }
+        error_log('Admin password reset failed: ' . $exception->getMessage());
+        jsonError('Unable to reset the password right now.', [], 500);
     }
 }
 

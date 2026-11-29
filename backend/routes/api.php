@@ -85,6 +85,10 @@ function dispatchApiRequest(string $method, string $path): void
         $statusUserId = $matches[1];
         $routes[$path] = ['PATCH'];
     }
+    if (preg_match('#^/api/admin/users/([0-9]+)/password$#', $path, $matches)) {
+        $statusUserId = $matches[1];
+        $routes[$path] = ['PATCH'];
+    }
     if (preg_match('#^/api/admin/fees/([0-9]+)$#', $path, $matches)) {
         $adminFeeId = $matches[1];
         $routes[$path] = ['PATCH'];
@@ -322,7 +326,11 @@ function dispatchApiRequest(string $method, string $path): void
 
     try {
         if ($statusUserId !== null) {
-            handleAdminUserStatus($statusUserId);
+            if (preg_match('#/password$#', $path) === 1) {
+                handleAdminUserPasswordReset($statusUserId);
+            } else {
+                handleAdminUserStatus($statusUserId);
+            }
         }
         if ($adminFeeId !== null) {
             handleAdminFeeUpdate($adminFeeId);

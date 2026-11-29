@@ -190,7 +190,7 @@ function handleAuthRegister(): void
     }
 
     if (!is_string($password) || !isValidAccountPassword($password)) {
-        $errors['password'] = 'Use 8-4096 characters, including an uppercase letter, lowercase letter, number, and special character.';
+        $errors['password'] = 'Use 12-4096 characters, including an uppercase letter, lowercase letter, number, and special character.';
     }
 
     if (!is_string($confirmation) || $confirmation !== $password) {
