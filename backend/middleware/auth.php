@@ -89,6 +89,37 @@ function getAuthenticatedUser(PDO $database): ?array
     return $user === false ? null : $user;
 }
 
+function requireStaffPage(): array
+{
+    try {
+        startSecureSession();
+        $userId = $_SESSION['user_id'] ?? null;
+        if (!is_int($userId) && !(is_string($userId) && ctype_digit($userId))) {
+            $basePath = getProjectBasePath();
+            header('Location: ' . $basePath . '/auth/login.php?message=session-expired');
+            exit;
+        }
+        $database = getDatabaseConnection();
+        $user = getAuthenticatedUser($database);
+    } catch (Throwable $exception) {
+        error_log('Unable to verify staff page access: ' . $exception->getMessage());
+        http_response_code(503);
+        exit('The staff service is temporarily unavailable.');
+    }
+
+    if ($user === null) {
+        $basePath = getProjectBasePath();
+        header('Location: ' . $basePath . '/auth/login.php?message=session-expired');
+        exit;
+    }
+
+    return [
+        'database' => $database,
+        'user' => $user,
+        'base_path' => getProjectBasePath(),
+    ];
+}
+
 function publicUserDetails(array $user): array
 {
     return [

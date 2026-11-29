@@ -340,6 +340,11 @@ function handleAdminUserCreate(): void
                 'role_id' => 'Select an available role.',
             ], 422);
         }
+        if ($role['role_name'] === 'system_administrator') {
+            jsonError('Administrator accounts cannot be created over HTTP.', [
+                'role_id' => 'Select a non-administrator staff role.',
+            ], 403);
+        }
 
         $insertStatement = $database->prepare(
             'INSERT INTO users (role_id, username, password_hash, display_name)
