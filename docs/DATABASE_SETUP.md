@@ -4,7 +4,7 @@ This is an academic prototype. Use fictional demo records only. On a private XAM
 
 ## Fresh database import order
 
-Select the `hospital_system` database in phpMyAdmin before importing. Import `database/hosp.sql` first, then import every migration below once, in order. Do not edit `hosp.sql` to add migration-only objects.
+In phpMyAdmin, create a database named `hospital_system` with `utf8mb4` character set, select it, and import `database/hosp.sql` first. Do not edit `hosp.sql` to add migration-only objects. Then apply the migrations below in order:
 
 1. `20261107_stage3_nursing.sql`
 2. `20261107_stage4_doctor.sql`
@@ -13,7 +13,7 @@ Select the `hospital_system` database in phpMyAdmin before importing. Import `da
 5. `20261107_stage10_therapy_idempotency.sql`
 6. `20261107_stage11_pharmacy_payment_idempotency.sql`
 7. `20261107_stage12_reception_appointments.sql`
-8. `20261108_fee_management_and_cashier_services.sql`
+8. `20261108_fee_management_and_cashier_services.sql` — the current `hosp.sql` already contains the columns and constraints this migration adds. Skip this file for a fresh import of the current base schema; importing it then would fail with duplicate-column errors. Apply it once only to an older installation that is missing those fields.
 9. `20261108_nursing_assignment.sql`
 10. `20261108_specialist_acceptance.sql`
 11. `20261109_medical_aid.sql`
@@ -22,7 +22,7 @@ Select the `hospital_system` database in phpMyAdmin before importing. Import `da
 14. `20261129_specialist_acceptance_compat.sql`
 15. `20261129_specialist_accepted_at_guard.sql`
 
-Use a MySQL administrator account to import schema files. The compatibility and guard migrations at the end are repeatable checks for `specialist_referrals.accepted_at`; the other migrations are not all repeatable. For an existing installation, compare against this list and import only files not already applied rather than rerunning earlier `ALTER TABLE` statements.
+Use a MySQL administrator account to import schema files. The compatibility and guard migrations at the end are repeatable checks for `specialist_referrals.accepted_at`; the other migrations are not all repeatable. For an existing installation, compare against this list and import only files not already applied rather than rerunning earlier `ALTER TABLE` statements. The fee-management migration is already represented in the current base file, so do not import it again on a database created from that base.
 
 After importing, open `/backend/index.php?route=/api/health` while signed in as a system administrator. The response includes the missing schema objects and their fixing files only for administrators. The admin dashboard also displays any missing updates.
 
