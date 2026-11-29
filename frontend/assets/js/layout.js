@@ -148,6 +148,24 @@
     });
     renderConnectivity();
 
+    function syncSelectionLayouts() {
+        document.querySelectorAll('.therapy-layout, .pharmacy-layout, .specialist-layout')
+            .forEach((layout) => {
+                const detail = layout.querySelector(
+                    '[data-record-panel], [data-visit-panel], [data-outcome-panel]'
+                );
+                layout.dataset.hasSelection = detail && !detail.hidden ? 'true' : 'false';
+            });
+    }
+
+    syncSelectionLayouts();
+    const selectionObserver = new MutationObserver(syncSelectionLayouts);
+    selectionObserver.observe(document.body, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['hidden'],
+    });
+
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register(`${projectBase}service-worker.js`, {
             scope: projectBase,

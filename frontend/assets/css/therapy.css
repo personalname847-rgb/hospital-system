@@ -3,6 +3,10 @@
 .therapy-welcome h1 { margin: 0 0 var(--space-2); font-size: clamp(26px, 3vw, 34px); letter-spacing: -1px; }
 .therapy-count { border: 1px solid var(--color-border); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-3); background: var(--color-white); color: var(--color-success); font-size: var(--font-12); font-weight: 700; white-space: nowrap; }
 .therapy-layout { display: grid; grid-template-columns: minmax(240px, .75fr) minmax(0, 1.65fr); align-items: start; gap: var(--space-4); }
+.therapy-layout[data-has-selection="false"] { grid-template-columns: minmax(0, 1fr); }
+.therapy-layout[data-has-selection="false"] .therapy-record-panel { display: none; }
+.therapy-queue-panel { min-width: 0; }
+.therapy-queue-panel .table-wrap, .therapy-queue { width: 100%; max-width: 100%; overflow-x: auto; }
 .therapy-queue-panel, .therapy-record-panel { min-width: 0; }
 .therapy-queue { display: grid; max-height: 75vh; overflow-y: auto; }
 .therapy-referral-card { display: grid; gap: var(--space-1); width: 100%; border: 0; border-bottom: 1px solid var(--color-primary-soft); padding: var(--space-3) var(--space-4); background: var(--color-white); color: var(--color-success); text-align: left; cursor: pointer; }
@@ -38,9 +42,21 @@
 .therapy-complete p { margin: 0; color: var(--color-muted); font-size: var(--font-12); line-height: 1.5; }
 .therapy-actions button:disabled { cursor: not-allowed; opacity: .6; }
 
+@media (max-width: 1100px) {
+    .therapy-layout[data-has-selection="true"] { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+}
+
 @media (max-width: 900px) {
-    .therapy-layout { grid-template-columns: 1fr; }
+    .therapy-layout,
+    .therapy-layout[data-has-selection="true"] { grid-template-columns: 1fr; }
     .therapy-queue { max-height: 320px; }
+}
+
+@media (max-width: 900px) {
+    .therapy-queue-panel .admin-panel-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 }
 
 @media (max-width: 600px) {

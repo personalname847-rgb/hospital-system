@@ -18,7 +18,6 @@ $escapeTopbar = static function ($value): string {
 ?>
 <header class="topbar">
     <div class="topbar-title">
-        <span class="mobile-brand-mark" aria-hidden="true">+</span>
         <nav class="staff-breadcrumbs" aria-label="Breadcrumb">
             <a href="<?= $escapeTopbar($topbarBasePath . '/frontend/dashboard.php') ?>">Staff workspace</a>
             <?php if ($topbarModuleLabel !== '' && $topbarModuleHref !== ''

@@ -143,7 +143,7 @@ $initial = $initialMatch[0] ?? 'S';
                     </div>
                 <?php endif; ?>
                 <div class="admin-notice" data-specialist-message role="status" aria-live="polite" hidden></div>
-                <div class="specialist-layout">
+                <div class="specialist-layout" data-has-selection="false">
                     <section class="admin-panel specialist-queue-panel" aria-labelledby="queue-heading">
                         <div class="admin-panel-heading">
                             <div>

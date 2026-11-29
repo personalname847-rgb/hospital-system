@@ -53,7 +53,7 @@ $initial = $initialMatch[0] ?? 'T';
                     <span class="therapy-count" data-therapy-count>— referrals</span>
                 </div>
                 <div class="admin-notice" data-therapy-message role="status" aria-live="polite" hidden></div>
-                <div class="therapy-layout">
+                <div class="therapy-layout" data-has-selection="false">
                     <section class="admin-panel therapy-queue-panel" aria-labelledby="queue-heading">
                         <div class="admin-panel-heading"><div><h2 id="queue-heading">All therapy referrals</h2><p>Active referrals and completed session history</p></div><button class="button button-outline button-small" type="button" data-refresh>Refresh</button></div>
                         <div class="therapy-queue" data-therapy-list><p class="therapy-empty">Loading therapy referrals…</p></div>

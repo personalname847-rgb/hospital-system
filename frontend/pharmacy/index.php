@@ -12,6 +12,10 @@ $escape = static function ($value): string {
 $initialMatch = [];
 preg_match('/^./us', (string) $staff['display_name'], $initialMatch);
 $initial = $initialMatch[0] ?? 'P';
+$workspaceTitle = 'Pharmacy queue';
+$workspaceModuleLabel = 'Pharmacy';
+$workspaceModuleHref = $basePath . '/frontend/pharmacy/index.php';
+$workspaceLogoutAttribute = 'data-sign-out';
 ?>
 <!doctype html>
 <html lang="en">
@@ -46,17 +50,14 @@ $initial = $initialMatch[0] ?? 'P';
             </div>
         </aside>
         <main class="dashboard-main">
-            <header class="topbar">
-                <div class="topbar-title"><span class="mobile-brand-mark" aria-hidden="true">+</span><span>Pharmacy payment point</span></div>
-                <div class="topbar-actions"><span class="user-avatar"><?= $escape($initial) ?></span><div class="user-summary"><strong><?= $escape($staff['display_name']) ?></strong><span><?= $escape(str_replace('_', ' ', $staff['role_name'])) ?></span></div><button class="button button-outline button-logout" type="button" data-sign-out>Sign out</button></div>
-            </header>
+            <?php require __DIR__ . '/../includes/carebridge-topbar.php'; ?>
             <section class="dashboard-content admin-content pharmacy-content" aria-labelledby="pharmacy-heading">
                 <div class="admin-welcome pharmacy-welcome">
                     <div><p class="eyebrow">PAYMENT AND DISPENSING</p><h1 id="pharmacy-heading">Pharmacy queue</h1><p class="dashboard-subtitle">Settle consolidated visit charges and dispense active prescriptions after approval.</p></div>
                     <span class="pharmacy-demo-badge">CARD / MEDICAL AID SIMULATED</span>
                 </div>
                 <div class="admin-notice" data-pharmacy-message role="status" aria-live="polite" hidden></div>
-                <div class="pharmacy-layout">
+                <div class="pharmacy-layout" data-has-selection="false">
                     <section class="admin-panel pharmacy-queue-panel" aria-labelledby="queue-heading">
                         <div class="admin-panel-heading pharmacy-panel-heading">
                             <div><h2 id="queue-heading">Awaiting pharmacy or payment</h2><p>Includes deferred charges and post-therapy visits.</p></div>
