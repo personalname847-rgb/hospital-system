@@ -119,6 +119,31 @@
         );
     }
 
+    function showSessionExpired() {
+        if (document.body) {
+            let notice = document.querySelector('[data-session-expired-notice]');
+            if (!notice) {
+                notice = document.createElement('div');
+                notice.dataset.sessionExpiredNotice = '';
+                notice.setAttribute('role', 'alert');
+                notice.textContent = 'Your session expired. Please sign in again.';
+                notice.style.position = 'fixed';
+                notice.style.right = '16px';
+                notice.style.bottom = '16px';
+                notice.style.zIndex = '9999';
+                notice.style.padding = '12px 16px';
+                notice.style.background = '#fff';
+                notice.style.border = '1px solid #d14a4a';
+                notice.style.color = '#8b1d1d';
+                document.body.appendChild(notice);
+            }
+        }
+        window.setTimeout(() => {
+            const projectBase = new URL('../../../', document.currentScript.src).pathname;
+            window.location.replace(`${projectBase}auth/login.php?message=session-expired`);
+        }, 1500);
+    }
+
     async function performRequest(route, options = {}, csrfToken = '', settings = {}) {
         const method = String(options.method || 'GET').toUpperCase();
         const headers = new Headers(options.headers || {});
@@ -208,6 +233,18 @@
                     errors: {},
                 },
             };
+        }
+
+        if (response.status === 401
+            && route !== '/api/auth/login'
+            && route !== '/api/auth/csrf'
+            && route !== '/api/auth/logout') {
+            currentCsrfToken = '';
+            currentUser = null;
+            if (window.HospitalOfflineQueue) {
+                await window.HospitalOfflineQueue.setCurrentUser(null);
+            }
+            showSessionExpired();
         }
 
         if (isSafeReferencePayload(route, method, payload)

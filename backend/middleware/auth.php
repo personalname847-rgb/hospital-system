@@ -71,6 +71,15 @@ function verifyCsrfToken(): bool
 
 function getAuthenticatedUser(PDO $database): ?array
 {
+    $lastActivity = $_SESSION['last_activity'] ?? null;
+    if (is_int($lastActivity) && time() - $lastActivity > 1800) {
+        $_SESSION = [];
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
+        return null;
+    }
+
     $userId = $_SESSION['user_id'] ?? null;
     if (!is_int($userId) && !(is_string($userId) && ctype_digit($userId))) {
         return null;
@@ -86,7 +95,12 @@ function getAuthenticatedUser(PDO $database): ?array
     $statement->execute(['user_id' => (int) $userId]);
     $user = $statement->fetch();
 
-    return $user === false ? null : $user;
+    if ($user === false) {
+        return null;
+    }
+
+    $_SESSION['last_activity'] = time();
+    return $user;
 }
 
 function requireStaffPage(): array
