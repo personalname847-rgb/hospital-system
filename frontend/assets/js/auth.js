@@ -271,6 +271,10 @@
         return { label, value: String(value), detail };
     }
 
+    function unavailableCard(label, detail) {
+        return countCard(label, 'Unavailable', detail);
+    }
+
     function todayDate() {
         const today = new Date();
         return [
@@ -340,7 +344,20 @@
         }
 
         if (role === 'general_doctor') {
-            const data = await dashboardData('/api/doctor/dashboard');
+            let data;
+            try {
+                data = await dashboardData('/api/doctor/dashboard');
+            } catch (error) {
+                return {
+                    cards: [
+                        unavailableCard('Awaiting consultation', 'Doctor dashboard data unavailable'),
+                        unavailableCard('Awaiting test results', 'Doctor dashboard data unavailable'),
+                        unavailableCard('Consultations today', 'Doctor dashboard data unavailable'),
+                        unavailableCard('Pending specialist referrals', 'Specialist referral data unavailable'),
+                    ],
+                    focus: 'Doctor dashboard data is temporarily unavailable. Open the module to retry.',
+                };
+            }
             const stats = data.stats || {};
             return {
                 cards: [
@@ -375,9 +392,21 @@
         }
 
         if (role === 'resident_specialist' || role === 'locum_specialist') {
-            const data = await dashboardData('/api/specialists/referrals', {
-                query: { status: 'active' },
-            });
+            let data;
+            try {
+                data = await dashboardData('/api/specialists/referrals', {
+                    query: { status: 'active' },
+                });
+            } catch (error) {
+                return {
+                    cards: [
+                        unavailableCard('Assigned referrals', 'Specialist referral data unavailable'),
+                        unavailableCard('Awaiting acceptance', 'Specialist referral data unavailable'),
+                        unavailableCard('Accepted referrals', 'Specialist referral data unavailable'),
+                    ],
+                    focus: 'Specialist referral data is temporarily unavailable. Other modules remain accessible.',
+                };
+            }
             const referrals = data.referrals || [];
             const pending = referrals.filter((referral) => {
                 const details = referral.details || {};
