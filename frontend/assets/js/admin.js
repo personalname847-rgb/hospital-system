@@ -307,6 +307,13 @@
                 reset.setAttribute('aria-label', `Reset password for ${user.display_name}`);
                 reset.addEventListener('click', () => resetUserPassword(user, reset));
                 actions.appendChild(reset);
+                const unlock = document.createElement('button');
+                unlock.type = 'button';
+                unlock.className = 'status-toggle';
+                unlock.textContent = 'Unlock login';
+                unlock.setAttribute('aria-label', `Unlock login attempts for ${user.display_name}`);
+                unlock.addEventListener('click', () => unlockUserLogin(user, unlock));
+                actions.appendChild(unlock);
                 rows.appendChild(row);
             });
         } catch (error) {
@@ -390,6 +397,29 @@
             }
             if (!response.ok || !payload.success) {
                 throw new Error(messageText(payload, 'Could not reset the password.'));
+            }
+            showMessage(payload.message, 'success');
+        } catch (error) {
+            showMessage(error.message);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function unlockUserLogin(user, button) {
+        hideMessage();
+        button.disabled = true;
+        try {
+            const { response, payload } = await request(
+                `/api/admin/users/${user.user_id}/unlock`,
+                { method: 'PATCH', body: JSON.stringify({}) }
+            );
+            if (response.status === 401) {
+                window.location.replace(`${projectBase}auth/login.php?message=session-expired`);
+                return;
+            }
+            if (!response.ok || !payload.success) {
+                throw new Error(messageText(payload, 'Could not unlock the account.'));
             }
             showMessage(payload.message, 'success');
         } catch (error) {

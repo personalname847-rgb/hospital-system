@@ -85,7 +85,7 @@ function dispatchApiRequest(string $method, string $path): void
         $statusUserId = $matches[1];
         $routes[$path] = ['PATCH'];
     }
-    if (preg_match('#^/api/admin/users/([0-9]+)/password$#', $path, $matches)) {
+    if (preg_match('#^/api/admin/users/([0-9]+)/(password|unlock)$#', $path, $matches)) {
         $statusUserId = $matches[1];
         $routes[$path] = ['PATCH'];
     }
@@ -328,6 +328,8 @@ function dispatchApiRequest(string $method, string $path): void
         if ($statusUserId !== null) {
             if (preg_match('#/password$#', $path) === 1) {
                 handleAdminUserPasswordReset($statusUserId);
+            } elseif (preg_match('#/unlock$#', $path) === 1) {
+                handleAdminUserUnlock($statusUserId);
             } else {
                 handleAdminUserStatus($statusUserId);
             }

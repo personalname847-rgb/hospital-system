@@ -381,6 +381,47 @@ function handleAdminUserCreate(): void
     }
 }
 
+function handleAdminUserUnlock(string $userId): void
+{
+    if (!ctype_digit($userId) || (int) $userId < 1) {
+        jsonError('A valid user ID is required.', [], 400);
+    }
+
+    $database = getDatabaseConnection();
+    $currentAdmin = requireAdministrator($database);
+    requireCsrfRequest();
+
+    $targetUserId = (int) $userId;
+    try {
+        $statement = $database->prepare(
+            'SELECT username FROM users WHERE user_id = :user_id LIMIT 1'
+        );
+        $statement->execute(['user_id' => $targetUserId]);
+        $target = $statement->fetch();
+        if ($target === false) {
+            jsonError('Staff account not found.', [], 404);
+        }
+
+        $delete = $database->prepare(
+            'DELETE FROM login_attempts WHERE username = :username'
+        );
+        $delete->execute(['username' => strtolower((string) $target['username'])]);
+
+        $audit = $database->prepare(
+            'INSERT INTO audit_log (user_id, action)
+             VALUES (:user_id, :action)'
+        );
+        $audit->execute([
+            'user_id' => (int) $currentAdmin['user_id'],
+            'action' => 'admin.login.unlock:user_id=' . $targetUserId,
+        ]);
+        jsonSuccess('Login attempts unlocked for this account.', ['user_id' => $targetUserId]);
+    } catch (PDOException $exception) {
+        error_log('Admin login unlock failed: ' . $exception->getMessage());
+        jsonError('Unable to unlock the account right now.', [], 500);
+    }
+}
+
 function handleAdminUserPasswordReset(string $userId): void
 {
     if (!ctype_digit($userId) || (int) $userId < 1) {

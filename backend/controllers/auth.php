@@ -22,6 +22,52 @@ function readJsonRequest(): array
     return $data;
 }
 
+function loginAttemptIpAddress(): string
+{
+    $address = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    return is_string($address) ? substr($address, 0, 45) : 'unknown';
+}
+
+function isLoginAttemptLocked(PDO $database, string $username): bool
+{
+    $ipAddress = loginAttemptIpAddress();
+    $statement = $database->prepare(
+        'SELECT COUNT(*)
+         FROM login_attempts
+         WHERE attempted_at >= DATE_SUB(NOW(), INTERVAL 10 MINUTE)
+           AND (username = :username OR ip_address = :ip_address)'
+    );
+    $statement->execute([
+        'username' => strtolower(trim($username)),
+        'ip_address' => $ipAddress,
+    ]);
+    return (int) $statement->fetchColumn() >= 5;
+}
+
+function recordLoginFailure(PDO $database, string $username): void
+{
+    $statement = $database->prepare(
+        'INSERT INTO login_attempts (username, ip_address)
+         VALUES (:username, :ip_address)'
+    );
+    $statement->execute([
+        'username' => strtolower(trim($username)),
+        'ip_address' => loginAttemptIpAddress(),
+    ]);
+}
+
+function clearLoginFailures(PDO $database, string $username): void
+{
+    $statement = $database->prepare(
+        'DELETE FROM login_attempts
+         WHERE username = :username OR ip_address = :ip_address'
+    );
+    $statement->execute([
+        'username' => strtolower(trim($username)),
+        'ip_address' => loginAttemptIpAddress(),
+    ]);
+}
+
 function requireCsrfRequest(): void
 {
     if (!verifyCsrfToken()) {
@@ -67,8 +113,13 @@ function handleAuthLogin(): void
         jsonError('The supplied credentials are invalid.', [], 401);
     }
 
+    $normalizedUsername = strtolower(trim($username));
+
     try {
         $database = getDatabaseConnection();
+        if (isLoginAttemptLocked($database, $normalizedUsername)) {
+            jsonError('Too many sign-in attempts. Try again later.', [], 429);
+        }
         $statement = $database->prepare(
             'SELECT u.user_id, u.username, u.password_hash, u.display_name,
                     u.is_active, r.role_id, r.role_name
@@ -89,7 +140,19 @@ function handleAuthLogin(): void
 
     if ($user === false || (int) $user['is_active'] !== 1
         || !password_verify($password, $user['password_hash'])) {
+        try {
+            $database = getDatabaseConnection();
+            recordLoginFailure($database, $normalizedUsername);
+        } catch (Throwable $exception) {
+            error_log('Unable to record login attempt.');
+        }
         jsonError('The username or password is incorrect.', [], 401);
+    }
+
+    try {
+        clearLoginFailures($database, $normalizedUsername);
+    } catch (Throwable $exception) {
+        error_log('Unable to clear login attempts after successful sign-in.');
     }
 
     if (!session_regenerate_id(true)) {
@@ -98,6 +161,7 @@ function handleAuthLogin(): void
     }
 
     $_SESSION['user_id'] = (int) $user['user_id'];
+    $_SESSION['last_activity'] = time();
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
     jsonSuccess('Login successful.', [
