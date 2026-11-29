@@ -4,7 +4,21 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../backend/middleware/billing_page.php';
 $context = requireBillingPage();
+$staff = $context['user'];
 $basePath = $context['base_path'];
+$workspaceTitle = 'Payment receipt';
+$workspaceModuleLabel = 'Billing';
+$workspaceModuleHref = 'index.php';
+$workspaceSidebar = [
+    'module' => 'billing',
+    'active_page' => 'receipt',
+    'global_active' => true,
+];
+$workspaceTopbarActions = [
+    ['kind' => 'print', 'label' => 'Print receipt'],
+    ['kind' => 'print80', 'label' => 'Print 80mm receipt'],
+    ['kind' => 'link', 'href' => 'index.php', 'label' => 'Back to queue'],
+];
 $escape = static function ($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
@@ -20,27 +34,21 @@ $escape = static function ($value): string {
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/billing.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/staff-layout.css">
     <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/offline-queue.js" defer></script>
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/billing.js" defer></script>
+    <script src="../assets/js/staff-sidebar.js" defer></script>
 </head>
 <body class="dashboard-page admin-page billing-page receipt-page" data-base-path="<?= $escape($basePath) ?>" data-receipt-page>
     <div class="dashboard-layout">
-        <aside class="sidebar admin-sidebar">
-            <a class="brand-lockup sidebar-brand" href="index.php"><span class="brand-mark" aria-hidden="true">+</span><span>Care<span class="brand-light">Bridge</span></span></a>
-            <p class="sidebar-caption">BILLING</p>
-            <nav class="side-nav" aria-label="Cashier navigation">
-                <a class="side-link" href="index.php"><span aria-hidden="true">$</span> Ticket payments</a>
-                <a class="side-link" href="../dashboard.php"><span aria-hidden="true">⌂</span> Staff workspace</a>
-            </nav>
-            <div class="sidebar-bottom"><span class="sidebar-version">Hospital Patient Processing<br>Academic prototype</span></div>
-        </aside>
+        <?php require __DIR__ . '/../includes/carebridge-sidebar.php'; ?>
         <main class="dashboard-main">
-            <header class="topbar"><div class="topbar-title"><span class="mobile-brand-mark" aria-hidden="true">+</span><span>Payment receipt</span></div><div class="topbar-actions"><button class="button button-outline button-small" type="button" data-print>Print receipt</button><a class="button button-outline button-small" href="index.php">Back to queue</a></div></header>
+            <?php require __DIR__ . '/../includes/carebridge-topbar.php'; ?>
             <section class="dashboard-content admin-content billing-content">
                 <div class="admin-notice" data-billing-message role="status" aria-live="polite" hidden></div>
-                <article class="admin-panel receipt-card" data-receipt hidden>
+                <article class="admin-panel receipt-card" data-receipt data-print-receipt hidden>
                     <div class="receipt-heading"><div><p class="eyebrow">PAYMENT RECEIPT</p><h1>CareBridge Hospital</h1></div><span class="billing-demo-badge" data-simulated-badge hidden>SIMULATED APPROVAL</span></div>
                     <dl class="receipt-details">
                         <div><dt>Receipt number</dt><dd data-receipt-number></dd></div>

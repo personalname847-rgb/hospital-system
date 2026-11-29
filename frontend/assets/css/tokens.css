@@ -1,0 +1,104 @@
+:root {
+    color-scheme: light;
+    --color-primary: #117e78;
+    --color-primary-hover: #096b67;
+    --color-primary-strong: #095e59;
+    --color-primary-soft: #e9f5f2;
+    --color-primary-subtle: #f0f8f6;
+    --color-primary-border: #cfe7e2;
+    --color-brand-teal: #116e6d;
+    --color-brand-mid: #145d63;
+    --color-brand-deep: #173c4a;
+    --color-text: #30494f;
+    --color-text-strong: #263f46;
+    --color-muted: #63777c;
+    --color-subtle: #829197;
+    --color-faint: #9aa6a9;
+    --color-white: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-soft: #fbfdfd;
+    --color-canvas: #f5f8f8;
+    --color-border: #dbe5e6;
+    --color-border-soft: #e8eef0;
+    --color-success: #35775a;
+    --color-success-strong: #226746;
+    --color-success-bright: #71d7b4;
+    --color-success-soft: #eaf6f0;
+    --color-success-border: #d3e6e2;
+    --color-warning: #805a10;
+    --color-warning-strong: #725b2a;
+    --color-warning-soft: #fff4dc;
+    --color-warning-border: #f1dfb8;
+    --color-danger: #a63d43;
+    --color-danger-strong: #a32925;
+    --color-danger-soft: #fff5f5;
+    --color-danger-border: #f0d7d8;
+    --color-info: #315b91;
+    --color-info-soft: #e8f1ff;
+    --color-info-border: #d6e5f7;
+    --color-accent-blue: #527cba;
+    --color-accent-blue-soft: #eaf1fa;
+    --color-accent-amber: #b4893c;
+    --color-accent-amber-soft: #fbf2df;
+    --color-accent-violet: #8873ae;
+    --color-accent-violet-soft: #f1ecf8;
+    --color-focus-ring: rgb(17 126 120 / 25%);
+
+    --font-sans: Inter, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --font-mono: Consolas, "Courier New", monospace;
+    --font-12: 0.75rem;
+    --font-14: 0.875rem;
+    --font-16: 1rem;
+    --font-18: 1.125rem;
+    --font-20: 1.25rem;
+    --font-24: 1.5rem;
+    --font-32: 2rem;
+
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-pill: 999px;
+
+    --shadow-card: 0 3px 14px rgb(31 66 73 / 5%);
+    --shadow-card-hover: 0 8px 24px rgb(31 66 73 / 10%);
+    --shadow-floating: 0 8px 24px rgb(31 66 73 / 12%);
+    --shadow-topbar: 0 2px 8px rgb(31 66 73 / 4%);
+    --shadow-modal: 0 15px 50px rgb(18 47 53 / 20%);
+    --shadow-focus: 0 0 0 3px rgb(17 126 120 / 18%);
+    --color-success-ring: rgb(113 215 180 / 14%);
+    --shadow-drawer: 14px 0 36px rgb(18 44 49 / 14%);
+
+    --z-sidebar: 20;
+    --z-topbar: 30;
+    --z-overlay: 40;
+    --z-popover: 50;
+    --z-banner: 1000;
+
+    --ink: var(--color-text);
+    --muted: var(--color-muted);
+    --teal: var(--color-primary);
+    --teal-dark: var(--color-primary-hover);
+    --mint: var(--color-primary-soft);
+    --line: var(--color-border);
+    --surface: var(--color-surface);
+    --canvas: var(--color-canvas);
+    --danger: var(--color-danger);
+
+    font-family: var(--font-sans);
+}
+
+@font-face {
+    font-family: Inter;
+    src: url("../fonts/InterVariable.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+}

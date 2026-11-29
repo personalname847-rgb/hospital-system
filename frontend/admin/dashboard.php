@@ -7,6 +7,24 @@ require_once __DIR__ . '/../../backend/middleware/admin_page.php';
 $context = requireAdministratorPage();
 $database = $context['database'];
 $admin = $context['user'];
+$staff = $admin;
+$basePath = $context['base_path'];
+$workspaceTitle = 'Overview';
+$workspaceModuleLabel = 'Administration';
+$workspaceModuleHref = $basePath . '/frontend/admin/dashboard.php';
+$workspaceLogoutAttribute = 'data-admin-logout';
+$workspaceSidebar = [
+    'module' => 'admin',
+    'active_page' => 'dashboard',
+    'global_active' => true,
+    'caption' => 'ADMINISTRATION',
+    'help_title' => 'Administration',
+    'help_text' => 'Manage staff access, fees and hospital operations.',
+    'links' => [
+        ['page' => 'users', 'href' => $basePath . '/frontend/admin/users.php', 'label' => 'Staff accounts', 'icon' => '♙'],
+        ['page' => 'fees', 'href' => $basePath . '/frontend/admin/fees.php', 'label' => 'Fee management', 'icon' => '$'],
+    ],
+];
 $initialMatch = [];
 preg_match('/^./us', (string) $admin['display_name'], $initialMatch);
 $adminInitial = $initialMatch[0] ?? 'A';
@@ -45,58 +63,19 @@ $escape = static function ($value): string {
     <link rel="stylesheet" href="../assets/css/auth.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/staff-layout.css">
     <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/offline-queue.js" defer></script>
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/admin.js" defer></script>
+    <script src="../assets/js/staff-sidebar.js" defer></script>
 </head>
 <body class="dashboard-page admin-page" data-page="admin-dashboard">
     <div class="dashboard-layout">
-        <aside class="sidebar admin-sidebar">
-            <a class="brand-lockup sidebar-brand" href="dashboard.php">
-                <span class="brand-mark" aria-hidden="true">+</span>
-                <span>Care<span class="brand-light">Bridge</span></span>
-            </a>
-            <p class="sidebar-caption">ADMINISTRATION</p>
-            <nav class="side-nav" aria-label="Administration navigation">
-                <a class="side-link active" href="dashboard.php"><span aria-hidden="true">⌂</span> Overview</a>
-                <a class="side-link" href="users.php"><span aria-hidden="true">♙</span> Staff accounts</a>
-                <a class="side-link" href="../reception/index.php"><span aria-hidden="true">⌕</span> Reception desk</a>
-                <a class="side-link" href="../nursing/index.php"><span aria-hidden="true">＋</span> Nursing</a>
-                <a class="side-link" href="../doctor/index.php"><span aria-hidden="true">＋</span> General doctor</a>
-                <a class="side-link" href="../testing-desk/index.php"><span aria-hidden="true">◷</span> Testing centre desk</a>
-                <a class="side-link" href="../laboratory/index.php"><span aria-hidden="true">＋</span> Laboratory</a>
-                <a class="side-link" href="../radiology/index.php"><span aria-hidden="true">＋</span> Radiology</a>
-                <a class="side-link" href="../cardiac/index.php"><span aria-hidden="true">＋</span> Cardiac</a>
-                <a class="side-link" href="../billing/index.php"><span aria-hidden="true">$</span> Cashier / Billing</a>
-                <a class="side-link" href="../medical-aid/index.php"><span aria-hidden="true">＋</span> Medical Aid</a>
-                <a class="side-link" href="../specialists/index.php"><span aria-hidden="true">＋</span> Specialists</a>
-                <a class="side-link" href="../therapy/index.php"><span aria-hidden="true">＋</span> Therapy</a>
-            </nav>
-            <div class="sidebar-bottom">
-                <div class="sidebar-help">
-                    <span class="help-icon" aria-hidden="true">i</span>
-                    <div><strong>Administration</strong><small>Manage staff access and account status.</small></div>
-                </div>
-                <span class="sidebar-version">Hospital Patient Processing<br>Academic prototype</span>
-            </div>
-        </aside>
+        <?php require __DIR__ . '/../includes/carebridge-sidebar.php'; ?>
 
         <main class="dashboard-main">
-            <header class="topbar">
-                <div class="topbar-title">
-                    <span class="mobile-brand-mark" aria-hidden="true">+</span>
-                    <span>Administration / Overview</span>
-                </div>
-                <div class="topbar-actions">
-                    <span class="user-avatar"><?= $escape($adminInitial) ?></span>
-                    <div class="user-summary">
-                        <strong><?= $escape($admin['display_name']) ?></strong>
-                        <span>System administrator</span>
-                    </div>
-                    <button class="button button-outline button-logout" type="button" data-admin-logout>Sign out</button>
-                </div>
-            </header>
+            <?php require __DIR__ . '/../includes/carebridge-topbar.php'; ?>
 
             <section class="dashboard-content admin-content" aria-labelledby="welcome-heading">
                 <div class="admin-welcome">

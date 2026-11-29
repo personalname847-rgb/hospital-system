@@ -7,6 +7,18 @@ $context = requireSpecialistPage();
 $staff = $context['user'];
 $basePath = $context['base_path'];
 $activePage = 'outside-referrals';
+$workspaceTitle = 'Outside referral summary';
+$workspaceModuleLabel = 'Specialists';
+$workspaceModuleHref = 'index.php';
+$workspaceSidebar = [
+    'module' => 'specialists',
+    'active_page' => $activePage,
+    'global_active' => true,
+];
+$workspaceTopbarActions = [
+    ['kind' => 'print', 'label' => 'Print summary'],
+    ['kind' => 'link', 'href' => 'outside-referrals.php', 'label' => 'Back to outside referrals'],
+];
 $escape = static function ($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
@@ -22,16 +34,18 @@ $escape = static function ($value): string {
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/specialist.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/staff-layout.css">
     <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/offline-queue.js" defer></script>
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/specialist.js" defer></script>
+    <script src="../assets/js/staff-sidebar.js" defer></script>
 </head>
 <body class="dashboard-page admin-page specialist-page outside-referral-page" data-base-path="<?= $escape($basePath) ?>" data-outside-referral-page>
     <div class="dashboard-layout">
         <?php require __DIR__ . '/../includes/carebridge-sidebar.php'; ?>
         <main class="dashboard-main">
-            <header class="topbar"><div class="topbar-title"><span class="mobile-brand-mark" aria-hidden="true">+</span><span>Outside referral summary</span></div><div class="topbar-actions"><button class="button button-outline button-small" type="button" data-print>Print summary</button><a class="button button-outline button-small" href="outside-referrals.php">Back to outside referrals</a></div></header>
+            <?php require __DIR__ . '/../includes/carebridge-topbar.php'; ?>
             <section class="dashboard-content admin-content specialist-content">
                 <div class="admin-notice" data-specialist-message role="status" aria-live="polite" hidden></div>
                 <article class="admin-panel outside-letter" data-outside-letter hidden>

@@ -8,6 +8,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../helpers/password_policy.php';
 
 function promptForAdminValue(string $prompt): string
 {
@@ -23,7 +24,9 @@ function promptForAdminValue(string $prompt): string
 
 $fullName = promptForAdminValue('Administrator full name: ');
 $username = promptForAdminValue('Administrator username: ');
-$password = promptForAdminValue('Administrator password (12+ characters): ');
+$password = promptForAdminValue(
+    'Administrator password (8-4096 characters with uppercase, lowercase, number, and special character): '
+);
 
 if ($fullName === '' || strlen($fullName) > 150) {
     fwrite(STDERR, "Full name must contain 1-150 characters.\n");
@@ -35,8 +38,8 @@ if (!preg_match('/^[A-Za-z0-9._-]{3,80}$/', $username)) {
     exit(1);
 }
 
-if (strlen($password) < 12 || strlen($password) > 4096) {
-    fwrite(STDERR, "Password must contain 12-4096 characters.\n");
+if (!isValidAccountPassword($password)) {
+    fwrite(STDERR, "Password must contain 8-4096 characters, including an uppercase letter, lowercase letter, number, and special character.\n");
     exit(1);
 }
 

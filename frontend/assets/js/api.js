@@ -97,7 +97,9 @@
         }
 
         if (error && error.name === 'AbortError') {
-            throw new Error('The request was cancelled; it was not saved.');
+            throw new Error(
+                'The request was cancelled before a response was confirmed. If it was a save, check the record before retrying.'
+            );
         }
 
         const reference = await cachedReference(route);
@@ -113,11 +115,11 @@
         }
 
         throw new Error(
-            'A connection to the hospital server is required for this action. Nothing was submitted; reconnect and try again.'
+            'The request could not be confirmed. If it was a save, check the record before retrying.'
         );
     }
 
-    async function request(route, options = {}, csrfToken = '', settings = {}) {
+    async function performRequest(route, options = {}, csrfToken = '', settings = {}) {
         const method = String(options.method || 'GET').toUpperCase();
         const headers = new Headers(options.headers || {});
         const url = new URL(apiEntry.href);
@@ -184,7 +186,7 @@
                     response,
                     payload: {
                         success: false,
-                        message: 'A connection to the hospital server is required for this action. Nothing was submitted; reconnect and try again.',
+                        message: 'The request could not be confirmed. If it was a save, check the record before retrying.',
                         errors: {},
                     },
                 };
@@ -202,7 +204,7 @@
                 response,
                 payload: {
                     success: false,
-                    message: 'A connection to the hospital server is required for this action. Nothing was submitted; reconnect and try again.',
+                    message: 'The request could not be confirmed. If it was a save, check the record before retrying.',
                     errors: {},
                 },
             };
@@ -241,6 +243,31 @@
         }
 
         return { response, payload };
+    }
+
+    let requestSequence = 0;
+    async function request(route, options = {}, csrfToken = '', settings = {}) {
+        const requestId = ++requestSequence;
+        const detail = {
+            requestId,
+            route,
+            method: String(options.method || 'GET').toUpperCase(),
+        };
+        window.dispatchEvent(new CustomEvent('carebridge:request-start', { detail }));
+        try {
+            const result = await performRequest(route, options, csrfToken, settings);
+            window.dispatchEvent(new CustomEvent('carebridge:request-result', {
+                detail: {
+                    ...detail,
+                    status: result.response.status,
+                    success: Boolean(result.payload && result.payload.success),
+                    errors: result.payload && result.payload.errors,
+                },
+            }));
+            return result;
+        } finally {
+            window.dispatchEvent(new CustomEvent('carebridge:request-complete', { detail }));
+        }
     }
 
     async function healthCheck() {

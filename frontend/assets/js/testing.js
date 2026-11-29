@@ -32,6 +32,7 @@
         messageElement.classList.toggle('error', type === 'error');
         messageElement.classList.toggle('success', type === 'success');
         messageElement.hidden = false;
+        if (window.CareBridgeToast) window.CareBridgeToast.show(message, type);
         messageElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
@@ -107,6 +108,14 @@
     }
 
     function emptyRow(message) {
+        if (/^Loading\b/i.test(message) && window.CareBridgeUI) {
+            window.CareBridgeUI.showLoading(
+                queueBody,
+                message,
+                scope === 'testing_desk' ? 9 : 7
+            );
+            return;
+        }
         queueBody.replaceChildren();
         const tr = document.createElement('tr');
         const td = document.createElement('td');

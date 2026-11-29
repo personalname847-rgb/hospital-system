@@ -189,8 +189,8 @@ function handleAuthRegister(): void
         $errors['username'] = 'Use 3-80 letters, numbers, periods, underscores or hyphens.';
     }
 
-    if (!is_string($password) || strlen($password) < 12 || strlen($password) > 4096) {
-        $errors['password'] = 'Use a password between 12 and 4096 characters.';
+    if (!is_string($password) || !isValidAccountPassword($password)) {
+        $errors['password'] = 'Use 8-4096 characters, including an uppercase letter, lowercase letter, number, and special character.';
     }
 
     if (!is_string($confirmation) || $confirmation !== $password) {

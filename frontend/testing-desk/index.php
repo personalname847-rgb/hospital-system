@@ -6,6 +6,17 @@ require_once __DIR__ . '/../../backend/middleware/testing_page.php';
 $context = requireTestingPage('testing_desk');
 $staff = $context['user'];
 $basePath = $context['base_path'];
+$workspaceTitle = 'Testing Centre Desk';
+$workspaceModuleLabel = 'Testing centre desk';
+$workspaceModuleHref = $basePath . '/frontend/testing-desk/index.php';
+$workspaceSidebar = [
+    'module' => 'testing_desk',
+    'active_page' => 'index',
+    'global_active' => true,
+    'caption' => 'TESTING CENTRE',
+    'help_title' => 'Route existing orders',
+    'help_text' => 'Test requests come from the nursing and doctor workflows.',
+];
 $escape = static function ($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
@@ -24,26 +35,18 @@ $initial = $initialMatch[0] ?? 'T';
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/testing.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/staff-layout.css">
     <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/offline-queue.js" defer></script>
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/testing.js" defer></script>
+    <script src="../assets/js/staff-sidebar.js" defer></script>
 </head>
 <body class="dashboard-page admin-page testing-page" data-base-path="<?= $escape($basePath) ?>" data-testing-scope="testing_desk">
     <div class="dashboard-layout">
-        <aside class="sidebar admin-sidebar">
-            <a class="brand-lockup sidebar-brand" href="index.php"><span class="brand-mark" aria-hidden="true">+</span><span>Care<span class="brand-light">Bridge</span></span></a>
-            <p class="sidebar-caption">TESTING CENTRE</p>
-            <nav class="side-nav" aria-label="Testing centre navigation">
-                <a class="side-link active" href="index.php"><span aria-hidden="true">⌂</span> Order routing</a>
-                <a class="side-link" data-module-link data-roles="laboratory_technician,system_administrator" href="../laboratory/index.php" hidden><span aria-hidden="true">＋</span> Laboratory</a>
-                <a class="side-link" data-module-link data-roles="radiographer,system_administrator" href="../radiology/index.php" hidden><span aria-hidden="true">＋</span> Radiology</a>
-                <a class="side-link" data-module-link data-roles="cardiac_technician,system_administrator" href="../cardiac/index.php" hidden><span aria-hidden="true">＋</span> Cardiac</a>
-            </nav>
-            <div class="sidebar-bottom"><div class="sidebar-help"><span class="help-icon" aria-hidden="true">i</span><div><strong>Route existing orders</strong><small>Test requests come from the nursing and doctor workflows.</small></div></div><span class="sidebar-version">Hospital Patient Processing<br>Academic prototype</span></div>
-        </aside>
+        <?php require __DIR__ . '/../includes/carebridge-sidebar.php'; ?>
         <main class="dashboard-main">
-            <header class="topbar"><div class="topbar-title"><span class="mobile-brand-mark" aria-hidden="true">+</span><span>Testing Centre Desk</span></div><div class="topbar-actions"><span class="user-avatar"><?= $escape($initial) ?></span><div class="user-summary"><strong><?= $escape($staff['display_name']) ?></strong><span>Testing Desk Clerk</span></div><button class="button button-outline button-logout" type="button" data-sign-out>Sign out</button></div></header>
+            <?php require __DIR__ . '/../includes/carebridge-topbar.php'; ?>
             <section class="dashboard-content admin-content testing-content" aria-labelledby="testing-heading">
                 <div class="admin-welcome testing-welcome"><div><p class="eyebrow">TEST ORDER ROUTING</p><h1 id="testing-heading">Testing centre</h1><p class="dashboard-subtitle">Review valid orders, direct each patient to the listed department, and track progress.</p></div><span class="testing-date" data-current-date></span></div>
                 <div class="admin-notice" data-testing-message role="status" aria-live="polite" hidden></div>

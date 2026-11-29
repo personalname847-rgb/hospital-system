@@ -30,6 +30,9 @@
         message.classList.toggle('error', !success);
         message.classList.toggle('success', success);
         message.hidden = false;
+        if (window.CareBridgeToast) {
+            window.CareBridgeToast.show(text, success ? 'success' : 'error');
+        }
         message.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
@@ -516,7 +519,9 @@
     async function openInvoice(billId) {
         const dialog = document.querySelector('[data-invoice-dialog]');
         const target = dialog.querySelector('[data-invoice-detail]');
-        target.replaceChildren(node('p', 'Loading invoice services…'));
+        if (window.CareBridgeUI) {
+            window.CareBridgeUI.showLoading(target, 'Loading invoice services');
+        }
         dialog.showModal();
         try {
             const data = await request(`/api/medical-aid/invoices/${encodeURIComponent(billId)}`);

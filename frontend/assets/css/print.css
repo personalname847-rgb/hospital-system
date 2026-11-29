@@ -1,0 +1,134 @@
+@page {
+    size: A4;
+    margin: 12mm;
+}
+
+@page carebridge-receipt {
+    size: 80mm auto;
+    margin: 4mm;
+}
+
+@media print {
+    body,
+    .dashboard-page {
+        min-width: 0 !important;
+        margin: 0 !important;
+        background: #fff !important;
+        color: #17272a !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+    .sidebar,
+    .topbar,
+    .connectivity-banner,
+    .toast-region,
+    .staff-sidebar-overlay,
+    .staff-sidebar-toggle,
+    .table-tools,
+    .offline-queue-panel,
+    .no-print {
+        display: none !important;
+    }
+    .dashboard-main,
+    .admin-page .dashboard-main {
+        width: 100% !important;
+        margin: 0 !important;
+    }
+    .dashboard-content,
+    .admin-content {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    .admin-panel,
+    .receipt-card {
+        border: 0 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+    .button,
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    form {
+        display: none !important;
+    }
+    table {
+        width: 100% !important;
+        min-width: 0 !important;
+        border-collapse: collapse !important;
+    }
+    thead { display: table-header-group !important; }
+    tr { break-inside: avoid; }
+    th,
+    td {
+        border: 1px solid #d5dddf !important;
+        background: #fff !important;
+        color: #17272a !important;
+    }
+    body[data-print-scope="receipt"] .dashboard-content > *:not([data-print-receipt]),
+    body[data-print-scope="bill"] .dashboard-content > *:not([data-bill-panel]),
+    body[data-print-scope="patient"] .dashboard-content > *:not([data-record-panel]) {
+        display: none !important;
+    }
+    body[data-print-scope="receipt"] [data-print-receipt],
+    body[data-print-scope="bill"] [data-bill-panel],
+    body[data-print-scope="patient"] [data-record-panel] {
+        display: block !important;
+        visibility: visible !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    body[data-print-scope="bill"] [data-bill-panel]::before,
+    body[data-print-scope="patient"] [data-record-panel]::before {
+        display: block;
+        margin: 0 0 8mm;
+        color: #173c4a;
+        font-size: 18pt;
+        font-weight: 700;
+    }
+    body[data-print-scope="bill"] [data-bill-panel]::before {
+        content: "CareBridge Hospital · Consolidated Visit Bill";
+    }
+    body[data-print-scope="patient"] [data-record-panel]::before {
+        content: "CareBridge Hospital · Patient Summary";
+    }
+    body[data-print-scope="bill"] [data-bill-panel] [data-service-adder],
+    body[data-print-scope="bill"] [data-bill-panel] [data-cashier-payment],
+    body[data-print-scope="bill"] [data-bill-panel] [data-close-bill],
+    body[data-print-scope="patient"] [data-record-panel] [data-create-visit] {
+        display: none !important;
+    }
+    body[data-print-scope="bill"] [data-bill-panel] th:last-child,
+    body[data-print-scope="bill"] [data-bill-panel] td:last-child {
+        display: none !important;
+    }
+    body[data-print-scope="bill"] [data-bill-panel] .billing-table-wrap,
+    body[data-print-scope="patient"] [data-record-panel] .table-wrap {
+        overflow: visible !important;
+    }
+    body[data-print-size="80mm"] {
+        page: carebridge-receipt;
+        width: 72mm !important;
+        font-size: 9pt !important;
+    }
+    body[data-print-size="80mm"] .receipt-card,
+    body[data-print-size="80mm"] [data-print-receipt] {
+        width: 72mm !important;
+        padding: 0 !important;
+    }
+    body[data-print-size="80mm"] [data-print-receipt] dl {
+        grid-template-columns: 1fr !important;
+        gap: 2mm !important;
+        padding: 3mm 0 !important;
+    }
+    body[data-print-size="80mm"] th,
+    body[data-print-size="80mm"] td {
+        padding: 2mm 1mm !important;
+        font-size: 8pt !important;
+    }
+}

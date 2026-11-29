@@ -9,9 +9,10 @@ API specification. It uses existing `visits`, `patients`,
 
 The existing assessment table did not have separate symptom fields, and its
 required `decision` column prevented saving an assessment before the nurse
-selected an outcome. The additive migration adds `symptoms` and
+selected an outcome. The Stage 3 additive migration adds `symptoms` and
 `symptom_duration`, and makes `decision` nullable until an outcome is
-submitted. Existing decision values and records are retained.
+submitted. The additional nursing-assignment migration adds visit assignment
+and start-time fields; existing records are retained.
 
 The migration has been applied to the local `hospital_system` database. For
 another existing database, run once from the project root:
@@ -22,15 +23,19 @@ Get-Content -Raw database\migrations\20261107_stage3_nursing.sql |
 ```
 
 For a fresh import, `database/hosp.sql` already contains the updated fields.
+Existing databases should also apply
+`database/migrations/20261108_nursing_assignment.sql` once to enable nurse
+assignment and queue filtering.
 The low-schedule medicines and their prices in the schema are explicitly
 marked demo values; replace them with the approved catalogue before real use.
 
 ## Access and workflow
 
-Only active users with role `nurse` or `system_administrator` can access the
-nursing page and APIs. State-changing calls require the existing
-`X-CSRF-Token` header. The nurse user ID is obtained from the authenticated
-session. The queue includes only visits with status `awaiting_nurse` where
+Active nurses and system administrators can view the nursing page and
+read-only queues. Starting or managing an assessment requires an active `nurse`;
+system administrators can reassign an unstarted visit. State-changing calls
+require the existing `X-CSRF-Token` header. The nurse user ID is obtained from
+the authenticated session. The queue includes only visits with status `awaiting_nurse` where
 `is_emergency = 0` and `medication_collection_only = 0`. Therefore ticket
 payment must be recorded before a visit enters this queue.
 
@@ -43,11 +48,16 @@ previous assessments on earlier visits remain available in the history.
 | Method | Route | Access | Purpose |
 |---|---|---|---|
 | GET | `/api/nursing/dashboard` | Nurse, system administrator | Live queue/outcome statistics and active low-schedule medicines |
-| GET | `/api/nursing/queue?search=` | Nurse, system administrator | Eligible nursing queue; optional patient-name/number search |
+| GET | `/api/nursing/queue?search=&filter=` | Nurse, system administrator | Eligible queue; optional `all`, `unassigned`, `assigned`, or `mine` filter |
+| GET | `/api/nursing/completed?search=` | Nurse, system administrator | Completed assessment history |
+| GET | `/api/nursing/referrals?search=` | Nurse, system administrator | Nurse-referred visits |
+| GET | `/api/nursing/nurses` | Nurse, system administrator | Active nurse accounts for assignment |
 | GET | `/api/nursing/visits/{id}` | Nurse, system administrator | Patient, visit, saved assessment and previous visits |
-| POST | `/api/nursing/visits/{id}/assessment` | Nurse, system administrator + CSRF | Save complaint, symptoms, vital signs and nursing notes |
-| POST | `/api/nursing/visits/{id}/decision` | Nurse, system administrator + CSRF | Record outcome and create approved test orders if selected |
-| POST | `/api/nursing/visits/{id}/minor-treatment` | Nurse, system administrator + CSRF | Record low-schedule treatment and add deferred charges to the visit bill |
+| POST | `/api/nursing/visits/{id}/start` | Nurse + CSRF | Claim an unassigned visit or resume the nurse's own draft |
+| POST | `/api/nursing/visits/{id}/reassign` | System administrator + CSRF | Reassign an unstarted visit to an active nurse |
+| POST | `/api/nursing/visits/{id}/assessment` | Nurse + CSRF | Save complaint, symptoms, vital signs and nursing notes |
+| POST | `/api/nursing/visits/{id}/decision` | Nurse + CSRF | Record outcome and create approved test orders if selected |
+| POST | `/api/nursing/visits/{id}/minor-treatment` | Nurse + CSRF | Record low-schedule treatment and add deferred charges to the visit bill |
 
 ## Offline assessment drafts
 

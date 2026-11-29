@@ -23,6 +23,18 @@ records, never from request data.
 | GET | `/api/reception/patients/{id}` | Receptionist, system administrator | View patient details and recent visits |
 | PATCH | `/api/reception/patients/{id}` | Receptionist, system administrator + CSRF | Complete an emergency temporary record |
 | POST | `/api/reception/visits` | Receptionist, system administrator + CSRF | Create and route a visit |
+| GET | `/api/reception/appointments` | Receptionist, system administrator | Search scheduled appointments |
+| POST | `/api/reception/appointments` | Receptionist, system administrator + CSRF | Create an appointment |
+| PATCH | `/api/reception/appointments/{id}` | Receptionist, system administrator + CSRF | Update a scheduled appointment |
+| POST | `/api/reception/appointments/{id}/arrive` | Receptionist, system administrator + CSRF | Check in an appointment and create its visit |
+| GET | `/api/reception/arrivals` | Receptionist, system administrator | View today's arrivals |
+| GET | `/api/reception/queue` | Receptionist, system administrator | View active reception visit queue |
+| GET | `/api/reception/referrals` | Receptionist, system administrator | View referred visits |
+
+The appointment workspace uses the additive
+`database/migrations/20261107_stage12_reception_appointments.sql` migration
+for an existing database. A fresh database imported from `database/hosp.sql`
+already contains the appointment table and visit reason/notes fields.
 
 ## Offline registration drafts
 
@@ -51,7 +63,8 @@ Visit creation requires `patient_id`, boolean `is_emergency`,
 boolean `medication_collection_only`, and `visit_source` (`walk_in`,
 `school_appointment`, or `referral`). School appointments must select an
 organization of type `school`; referrals must select a
-`referring_facility`. `source_notes` is optional.
+`referring_facility`. `source_notes` is optional; the workspace also captures
+a required reason for the visit and optional reception notes.
 
 Routing follows the arrival flow:
 

@@ -6,6 +6,23 @@ require_once __DIR__ . '/../../backend/middleware/admin_page.php';
 
 $context = requireAdministratorPage();
 $admin = $context['user'];
+$staff = $admin;
+$basePath = $context['base_path'];
+$workspaceTitle = 'Staff accounts';
+$workspaceModuleLabel = 'Administration';
+$workspaceModuleHref = $basePath . '/frontend/admin/dashboard.php';
+$workspaceLogoutAttribute = 'data-admin-logout';
+$workspaceSidebar = [
+    'module' => 'admin',
+    'active_page' => 'users',
+    'caption' => 'ADMINISTRATION',
+    'help_title' => 'Staff directory',
+    'help_text' => 'Create accounts and update their status.',
+    'links' => [
+        ['page' => 'users', 'href' => $basePath . '/frontend/admin/users.php', 'label' => 'Staff accounts', 'icon' => '♙'],
+        ['page' => 'fees', 'href' => $basePath . '/frontend/admin/fees.php', 'label' => 'Fee management', 'icon' => '$'],
+    ],
+];
 $initialMatch = [];
 preg_match('/^./us', (string) $admin['display_name'], $initialMatch);
 $adminInitial = $initialMatch[0] ?? 'A';
@@ -23,49 +40,19 @@ $escape = static function ($value): string {
     <link rel="stylesheet" href="../assets/css/auth.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/staff-layout.css">
     <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/offline-queue.js" defer></script>
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/admin.js" defer></script>
+    <script src="../assets/js/staff-sidebar.js" defer></script>
 </head>
 <body class="dashboard-page admin-page" data-page="admin-users">
     <div class="dashboard-layout">
-        <aside class="sidebar admin-sidebar">
-            <a class="brand-lockup sidebar-brand" href="dashboard.php">
-                <span class="brand-mark" aria-hidden="true">+</span>
-                <span>Care<span class="brand-light">Bridge</span></span>
-            </a>
-            <p class="sidebar-caption">ADMINISTRATION</p>
-            <nav class="side-nav" aria-label="Administration navigation">
-                <a class="side-link" href="dashboard.php"><span aria-hidden="true">⌂</span> Overview</a>
-                <a class="side-link active" href="users.php"><span aria-hidden="true">♙</span> Staff accounts</a>
-                <a class="side-link" href="../reception/index.php"><span aria-hidden="true">⌕</span> Reception desk</a>
-                <a class="side-link" href="../nursing/index.php"><span aria-hidden="true">＋</span> Nursing</a>
-            </nav>
-            <div class="sidebar-bottom">
-                <div class="sidebar-help">
-                    <span class="help-icon" aria-hidden="true">i</span>
-                    <div><strong>Staff directory</strong><small>Create accounts and update their status.</small></div>
-                </div>
-                <span class="sidebar-version">Hospital Patient Processing<br>Academic prototype</span>
-            </div>
-        </aside>
+        <?php require __DIR__ . '/../includes/carebridge-sidebar.php'; ?>
 
         <main class="dashboard-main">
-            <header class="topbar">
-                <div class="topbar-title">
-                    <span class="mobile-brand-mark" aria-hidden="true">+</span>
-                    <span>Administration / Staff accounts</span>
-                </div>
-                <div class="topbar-actions">
-                    <span class="user-avatar"><?= $escape($adminInitial) ?></span>
-                    <div class="user-summary">
-                        <strong><?= $escape($admin['display_name']) ?></strong>
-                        <span>System administrator</span>
-                    </div>
-                    <button class="button button-outline button-logout" type="button" data-admin-logout>Sign out</button>
-                </div>
-            </header>
+            <?php require __DIR__ . '/../includes/carebridge-topbar.php'; ?>
 
             <section class="dashboard-content admin-content" aria-labelledby="users-heading">
                 <div class="admin-welcome">
@@ -83,7 +70,7 @@ $escape = static function ($value): string {
                     <div class="admin-panel-heading">
                         <div>
                             <h2 id="create-staff-heading">Create staff account</h2>
-                            <p>Passwords must be at least 12 characters. Administrator accounts are not created here.</p>
+                            <p>Use 8-4096 characters, including an uppercase letter, lowercase letter, number, and special character. Administrator accounts are not created here.</p>
                         </div>
                     </div>
                     <form class="staff-form" data-create-user-form>
@@ -97,7 +84,7 @@ $escape = static function ($value): string {
                         </div>
                         <div class="staff-form-field">
                             <label for="staff-password">Temporary password</label>
-                            <input id="staff-password" name="password" type="password" minlength="12" maxlength="4096" autocomplete="new-password" required>
+                            <input id="staff-password" name="password" type="password" minlength="8" maxlength="4096" pattern="(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,4096}" title="Use at least 8 characters, including an uppercase letter, lowercase letter, number, and special character." autocomplete="new-password" required>
                         </div>
                         <div class="staff-form-field">
                             <label for="staff-role">Role</label>

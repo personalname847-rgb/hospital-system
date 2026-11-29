@@ -11,6 +11,7 @@ declare(strict_types=1);
     <meta name="theme-color" content="#eff7f7">
     <title>Staff access | Hospital Patient Processing</title>
     <link rel="stylesheet" href="assets/css/auth.css">
+    <link rel="stylesheet" href="assets/css/components.css">
 </head>
 <body>
     <main class="auth-shell">

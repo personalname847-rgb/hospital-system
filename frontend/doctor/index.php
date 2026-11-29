@@ -14,6 +14,21 @@ $initialMatch = [];
 preg_match('/^./us', (string) $staff['display_name'], $initialMatch);
 $initial = $initialMatch[0] ?? 'D';
 $roleLabel = str_replace('_', ' ', (string) $staff['role_name']);
+$workspaceTitle = 'General doctor';
+$workspaceModuleLabel = 'General doctor';
+$workspaceModuleHref = $basePath . '/frontend/doctor/index.php';
+$workspaceSidebar = [
+    'module' => 'doctor',
+    'active_page' => 'overview',
+    'global_active' => true,
+    'caption' => 'GENERAL DOCTOR',
+    'help_title' => 'Clinical records',
+    'help_text' => 'Use the correct visit before recording care.',
+    'links' => [
+        ['href' => '#doctor-queue', 'label' => 'Consultation queue', 'icon' => '◷'],
+        ['href' => '#clinical-record', 'label' => 'Clinical record', 'icon' => '＋'],
+    ],
+];
 ?>
 <!doctype html>
 <html lang="en">
@@ -26,48 +41,19 @@ $roleLabel = str_replace('_', ' ', (string) $staff['role_name']);
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/doctor.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/staff-layout.css">
     <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/offline-queue.js" defer></script>
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/doctor.js" defer></script>
+    <script src="../assets/js/staff-sidebar.js" defer></script>
 </head>
 <body class="dashboard-page admin-page doctor-page" data-base-path="<?= $escape($basePath) ?>">
     <div class="dashboard-layout">
-        <aside class="sidebar admin-sidebar">
-            <a class="brand-lockup sidebar-brand" href="index.php">
-                <span class="brand-mark" aria-hidden="true">+</span>
-                <span>Care<span class="brand-light">Bridge</span></span>
-            </a>
-            <p class="sidebar-caption">GENERAL DOCTOR</p>
-            <nav class="side-nav" aria-label="Doctor navigation">
-                <a class="side-link active" href="index.php"><span aria-hidden="true">⌂</span> Doctor dashboard</a>
-                <a class="side-link" href="#doctor-queue"><span aria-hidden="true">◷</span> Consultation queue</a>
-                <a class="side-link" href="#clinical-record"><span aria-hidden="true">＋</span> Clinical record</a>
-            </nav>
-            <div class="sidebar-bottom">
-                <div class="sidebar-help">
-                    <span class="help-icon" aria-hidden="true">i</span>
-                    <div><strong>Clinical records</strong><small>Use the correct visit before recording care.</small></div>
-                </div>
-                <span class="sidebar-version">Hospital Patient Processing<br>Academic prototype</span>
-            </div>
-        </aside>
+        <?php require __DIR__ . '/../includes/carebridge-sidebar.php'; ?>
 
         <main class="dashboard-main">
-            <header class="topbar">
-                <div class="topbar-title">
-                    <span class="mobile-brand-mark" aria-hidden="true">+</span>
-                    <span>General doctor</span>
-                </div>
-                <div class="topbar-actions">
-                    <span class="user-avatar"><?= $escape($initial) ?></span>
-                    <div class="user-summary">
-                        <strong><?= $escape($staff['display_name']) ?></strong>
-                        <span><?= $escape(ucwords($roleLabel)) ?></span>
-                    </div>
-                    <button class="button button-outline button-logout" type="button" data-sign-out>Sign out</button>
-                </div>
-            </header>
+            <?php require __DIR__ . '/../includes/carebridge-topbar.php'; ?>
 
             <section class="dashboard-content admin-content doctor-content" aria-labelledby="doctor-heading">
                 <div class="admin-welcome doctor-welcome">

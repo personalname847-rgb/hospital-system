@@ -1,0 +1,260 @@
+body {
+    font-family: var(--font-sans);
+    font-size: var(--font-14);
+    line-height: 1.5;
+}
+
+.dashboard-page .welcome-row h1,
+.dashboard-page .admin-welcome h1 {
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--font-32);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+}
+
+.dashboard-page .section-heading h2,
+.dashboard-page .activity-heading h2,
+.dashboard-page .admin-panel-heading h2 {
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--font-20);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.3;
+}
+
+.auth-card h2 {
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--font-24);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.3;
+}
+
+.dashboard-page .admin-panel,
+.dashboard-page .stat-card,
+.dashboard-page .activity-card {
+    border-color: var(--color-border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+}
+
+.dashboard-page .button,
+.auth-card .button {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: var(--font-14);
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.dashboard-page .button:disabled,
+.auth-card .button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.dashboard-page .button-primary,
+.auth-card .button-primary {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-white);
+}
+
+.dashboard-page .button-primary:hover:not(:disabled),
+.auth-card .button-primary:hover:not(:disabled) {
+    border-color: var(--color-primary-hover);
+    background: var(--color-primary-hover);
+    color: var(--color-white);
+    transform: translateY(-1px);
+}
+
+.dashboard-page .button-secondary,
+.dashboard-page .button-outline,
+.auth-card .button-secondary,
+.auth-card .button-outline {
+    border-color: var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.dashboard-page .button-secondary:hover:not(:disabled),
+.dashboard-page .button-outline:hover:not(:disabled),
+.auth-card .button-secondary:hover:not(:disabled),
+.auth-card .button-outline:hover:not(:disabled) {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+}
+
+.dashboard-page .button-danger,
+.auth-card .button-danger {
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+    color: var(--color-white);
+}
+
+.dashboard-page .button-danger:hover:not(:disabled),
+.auth-card .button-danger:hover:not(:disabled) {
+    border-color: var(--color-danger-strong);
+    background: var(--color-danger-strong);
+    color: var(--color-white);
+}
+
+.dashboard-page .button-ghost,
+.auth-card .button-ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-primary-strong);
+}
+
+.dashboard-page .button-ghost:hover:not(:disabled),
+.auth-card .button-ghost:hover:not(:disabled) {
+    background: var(--color-primary-soft);
+}
+
+.dashboard-page .button:focus-visible,
+.auth-card .button:focus-visible,
+.dashboard-page input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):focus-visible,
+.dashboard-page select:focus-visible,
+.dashboard-page textarea:focus-visible,
+.auth-card input:focus-visible,
+.auth-card select:focus-visible,
+.auth-card textarea:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+.dashboard-page input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+.dashboard-page select,
+.dashboard-page textarea,
+.auth-card input,
+.auth-card select,
+.auth-card textarea {
+    min-height: 40px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--font-14);
+    line-height: 1.4;
+}
+
+.dashboard-page textarea,
+.auth-card textarea {
+    min-height: 96px;
+    resize: vertical;
+}
+
+.dashboard-page input::placeholder,
+.dashboard-page textarea::placeholder,
+.auth-card input::placeholder,
+.auth-card textarea::placeholder {
+    color: var(--color-subtle);
+}
+
+.dashboard-page .role-badge,
+.dashboard-page .status-badge,
+.dashboard-page [class$="-badge"] {
+    border-radius: var(--radius-pill);
+    font-size: var(--font-12);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.dashboard-page .role-badge {
+    background: var(--color-surface-soft);
+    color: var(--color-muted);
+}
+
+.dashboard-page .status-badge {
+    padding: var(--space-1) var(--space-3);
+}
+
+.dashboard-page .admin-notice,
+.dashboard-page .notice,
+.dashboard-page [role="alert"],
+.auth-card .notice {
+    border-radius: var(--radius-md);
+    font-size: var(--font-14);
+    line-height: 1.5;
+}
+
+.dashboard-page .admin-notice,
+.dashboard-page .notice,
+.auth-card .notice {
+    border-color: var(--color-success-border);
+    background: var(--color-success-soft);
+    color: var(--color-success-strong);
+}
+
+.dashboard-page .admin-notice.error,
+.dashboard-page .notice.error,
+.auth-card .notice.error,
+.dashboard-page [role="alert"].error {
+    border-color: var(--color-danger-border);
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+}
+
+.dashboard-page .admin-notice.warning,
+.dashboard-page .notice.warning,
+.dashboard-page [role="alert"].warning {
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
+}
+
+.dashboard-page .admin-notice.info,
+.dashboard-page .notice.info,
+.dashboard-page [role="alert"].info {
+    border-color: var(--color-info-border);
+    background: var(--color-info-soft);
+    color: var(--color-info);
+}
+
+.dashboard-page .staff-form-field input:focus,
+.dashboard-page .staff-form-field select:focus,
+.dashboard-page .monitoring-filters input:focus,
+.dashboard-page .tracking-search input:focus,
+.dashboard-page .reception-field input:focus,
+.dashboard-page .reception-field select:focus,
+.dashboard-page .reception-field textarea:focus,
+.dashboard-page .nursing-field input:focus,
+.dashboard-page .nursing-field select:focus,
+.dashboard-page .nursing-field textarea:focus,
+.dashboard-page .medical-aid-field input:focus,
+.dashboard-page .medical-aid-field select:focus,
+.dashboard-page .medical-aid-field textarea:focus,
+.dashboard-page .pharmacy-field input:focus,
+.dashboard-page .pharmacy-field select:focus,
+.dashboard-page .doctor-form input:focus,
+.dashboard-page .doctor-form select:focus,
+.dashboard-page .doctor-form textarea:focus,
+.dashboard-page .emergency-form input:focus,
+.dashboard-page .emergency-form select:focus,
+.dashboard-page .emergency-form textarea:focus,
+.dashboard-page .testing-filters input:focus,
+.dashboard-page .testing-filters select:focus,
+.dashboard-page .specialist-field input:focus,
+.dashboard-page .specialist-field select:focus,
+.dashboard-page .specialist-field textarea:focus {
+    border-color: var(--color-primary);
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}

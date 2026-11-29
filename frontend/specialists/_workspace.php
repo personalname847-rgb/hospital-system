@@ -75,6 +75,27 @@ $activePage = is_string($specialistPage ?? null) && isset($pages[$specialistPage
     ? $specialistPage
     : 'dashboard';
 $page = $pages[$activePage];
+$workspaceTitle = $page['title'];
+$workspaceModuleLabel = 'Specialists';
+$workspaceModuleHref = $basePath . '/frontend/specialists/index.php';
+$workspaceSidebar = [
+    'module' => 'specialists',
+    'active_page' => $activePage,
+    'global_active' => $activePage === 'dashboard',
+    'caption' => 'SPECIALIST CARE',
+    'help_title' => 'Shared patient record',
+    'help_text' => 'Review the visit record before recording an outcome.',
+    'links' => [
+        ['page' => 'referrals', 'href' => $basePath . '/frontend/specialists/referrals.php', 'label' => 'Incoming referrals', 'icon' => '＋'],
+        ['page' => 'pending', 'href' => $basePath . '/frontend/specialists/pending.php', 'label' => 'Awaiting acceptance', 'icon' => '◷'],
+        ['page' => 'accepted', 'href' => $basePath . '/frontend/specialists/accepted.php', 'label' => 'Accepted referrals', 'icon' => '✓'],
+        ['page' => 'consultations', 'href' => $basePath . '/frontend/specialists/consultations.php', 'label' => 'Consultations', 'icon' => '＋'],
+        ['page' => 'diagnoses', 'href' => $basePath . '/frontend/specialists/diagnoses.php', 'label' => 'Diagnoses', 'icon' => '＋'],
+        ['page' => 'prescriptions', 'href' => $basePath . '/frontend/specialists/prescriptions.php', 'label' => 'Prescriptions', 'icon' => '＋'],
+        ['page' => 'outside-referrals', 'href' => $basePath . '/frontend/specialists/outside-referrals.php', 'label' => 'Outside referrals', 'icon' => '↗'],
+        ['page' => 'history', 'href' => $basePath . '/frontend/specialists/history.php', 'label' => 'History', 'icon' => '◷'],
+    ],
+];
 $initialMatch = [];
 preg_match('/^./us', (string) $staff['display_name'], $initialMatch);
 $initial = $initialMatch[0] ?? 'S';
@@ -90,10 +111,12 @@ $initial = $initialMatch[0] ?? 'S';
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/specialist.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/staff-layout.css">
     <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/offline-queue.js" defer></script>
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/specialist.js" defer></script>
+    <script src="../assets/js/staff-sidebar.js" defer></script>
 </head>
 <body class="dashboard-page admin-page specialist-page"
       data-base-path="<?= $escape($basePath) ?>"
@@ -102,20 +125,7 @@ $initial = $initialMatch[0] ?? 'S';
     <div class="dashboard-layout">
         <?php require __DIR__ . '/../includes/carebridge-sidebar.php'; ?>
         <main class="dashboard-main">
-            <header class="topbar">
-                <div class="topbar-title">
-                    <span class="mobile-brand-mark" aria-hidden="true">+</span>
-                    <span><?= $escape($page['title']) ?></span>
-                </div>
-                <div class="topbar-actions">
-                    <span class="user-avatar"><?= $escape($initial) ?></span>
-                    <div class="user-summary">
-                        <strong><?= $escape($staff['display_name']) ?></strong>
-                        <span><?= $escape(str_replace('_', ' ', $staff['role_name'])) ?></span>
-                    </div>
-                    <button class="button button-outline button-logout" type="button" data-sign-out>Sign out</button>
-                </div>
-            </header>
+            <?php require __DIR__ . '/../includes/carebridge-topbar.php'; ?>
             <section class="dashboard-content admin-content specialist-content" aria-labelledby="specialist-heading">
                 <div class="admin-welcome specialist-welcome">
                     <div>

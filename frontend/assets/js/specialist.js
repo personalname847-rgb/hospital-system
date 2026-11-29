@@ -47,6 +47,7 @@
             messageElement.appendChild(anchor);
         }
         messageElement.hidden = false;
+        if (window.CareBridgeToast) window.CareBridgeToast.show(message, type);
         messageElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
@@ -104,6 +105,10 @@
 
     function showEmptyList(text) {
         const list = document.querySelector('[data-referral-list]');
+        if (/^Loading\b/i.test(text) && window.CareBridgeUI) {
+            window.CareBridgeUI.showLoading(list, text);
+            return;
+        }
         list.replaceChildren();
         addText(list, 'p', text, 'specialist-empty');
     }

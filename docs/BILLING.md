@@ -105,3 +105,20 @@ ineligible or already-paid visits return 409; missing visits or receipts return
 
 The project is an academic prototype; payment-provider integrations are not
 implemented.
+
+## Consolidated bills and pharmacy settlement
+
+The cashier's ticket queue remains the entry-payment workflow. Subsequent
+test, minor-treatment, emergency, outside-referral, therapy, and medication
+charges are added to the same visit bill and are settled at the pharmacy
+payment point. Pharmacy payment, dispensing, stock updates, retry handling,
+and medication-only visits are documented in
+[`PHARMACY.md`](./PHARMACY.md). These features require the
+`20261108_fee_management_and_cashier_services.sql` migration on an existing
+database; fresh imports use `database/hosp.sql`.
+
+The billing API also exposes authenticated bill retrieval and item/payment
+operations under `/api/billing/visits/{id}`, `/api/billing/bills/{id}/items`,
+and `/api/billing/bills/{id}/payments`. The exact methods and fields are
+provisional; see `docs/API_MAPPING.md` and the Pharmacy documentation before
+using them from Postman.

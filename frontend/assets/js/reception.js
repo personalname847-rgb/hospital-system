@@ -26,6 +26,7 @@
         messageElement.classList.toggle('error', type === 'error');
         messageElement.classList.toggle('success', type === 'success');
         messageElement.hidden = false;
+        if (window.CareBridgeToast) window.CareBridgeToast.show(message, type);
         messageElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 

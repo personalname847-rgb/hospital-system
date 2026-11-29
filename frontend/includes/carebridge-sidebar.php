@@ -2,68 +2,269 @@
 
 declare(strict_types=1);
 
-$workspaceSidebar = $workspaceSidebar ?? [
-    'caption' => 'SPECIALIST CARE',
-    'aria_label' => 'Specialist navigation',
-    'help_title' => 'Shared patient record',
-    'help_text' => 'Review the visit record before recording an outcome.',
-    'links' => [
-        ['page' => 'dashboard', 'href' => 'index.php', 'label' => 'Overview', 'icon' => '⌂'],
-        ['page' => 'referrals', 'href' => 'referrals.php', 'label' => 'Incoming referrals', 'icon' => '＋'],
-        ['page' => 'pending', 'href' => 'pending.php', 'label' => 'Awaiting acceptance', 'icon' => '◷'],
-        ['page' => 'accepted', 'href' => 'accepted.php', 'label' => 'Accepted referrals', 'icon' => '✓'],
-        ['page' => 'consultations', 'href' => 'consultations.php', 'label' => 'Consultations', 'icon' => '＋'],
-        ['page' => 'diagnoses', 'href' => 'diagnoses.php', 'label' => 'Diagnoses', 'icon' => '＋'],
-        ['page' => 'prescriptions', 'href' => 'prescriptions.php', 'label' => 'Prescriptions', 'icon' => '＋'],
-        ['page' => 'outside-referrals', 'href' => 'outside-referrals.php', 'label' => 'Outside referrals', 'icon' => '↗'],
-        ['page' => 'history', 'href' => 'history.php', 'label' => 'History', 'icon' => '◷'],
+$workspaceSidebar = $workspaceSidebar ?? [];
+$roleName = (string) ($staff['role_name'] ?? '');
+$basePath = (string) ($basePath ?? '');
+$frontendPath = $basePath . '/frontend';
+$activeModule = (string) ($workspaceSidebar['module'] ?? '');
+$activePage = (string) ($workspaceSidebar['active_page'] ?? '');
+$compactWorkspaceNavigation = $roleName === 'system_administrator';
+$allRoles = [
+    'system_administrator',
+    'receptionist',
+    'cashier',
+    'emergency_doctor',
+    'emergency_nurse',
+    'nurse',
+    'general_doctor',
+    'resident_specialist',
+    'locum_specialist',
+    'testing_desk_clerk',
+    'laboratory_technician',
+    'radiographer',
+    'cardiac_technician',
+    'therapist',
+    'pharmacist',
+    'medical_aid_officer',
+];
+$navigationGroups = [
+    [
+        'label' => 'Workspace',
+        'links' => [
+            [
+                'module' => 'dashboard',
+                'href' => $frontendPath . '/dashboard.php',
+                'label' => 'Overview',
+                'icon' => '⌂',
+                'roles' => $allRoles,
+            ],
+            [
+                'module' => 'visit-status',
+                'href' => $frontendPath . '/visit-status.php',
+                'label' => 'Visit status tracker',
+                'icon' => '◷',
+                'roles' => [
+                    'system_administrator',
+                    'emergency_doctor',
+                    'emergency_nurse',
+                    'nurse',
+                    'general_doctor',
+                    'resident_specialist',
+                    'locum_specialist',
+                    'testing_desk_clerk',
+                    'laboratory_technician',
+                    'radiographer',
+                    'cardiac_technician',
+                    'therapist',
+                    'pharmacist',
+                ],
+            ],
+        ],
+    ],
+    [
+        'label' => 'Patient care',
+        'links' => [
+            [
+                'module' => 'reception',
+                'href' => $frontendPath . '/reception/index.php',
+                'label' => 'Reception',
+                'icon' => '⌕',
+                'roles' => ['receptionist', 'system_administrator'],
+            ],
+            [
+                'module' => 'emergency',
+                'href' => $frontendPath . '/emergency/index.php',
+                'label' => 'Emergency',
+                'icon' => '＋',
+                'roles' => ['emergency_doctor', 'emergency_nurse', 'system_administrator'],
+            ],
+            [
+                'module' => 'nursing',
+                'href' => $frontendPath . '/nursing/index.php',
+                'label' => 'Nursing',
+                'icon' => '＋',
+                'roles' => ['nurse', 'system_administrator'],
+            ],
+            [
+                'module' => 'doctor',
+                'href' => $frontendPath . '/doctor/index.php',
+                'label' => 'General doctor',
+                'icon' => '＋',
+                'roles' => ['general_doctor', 'system_administrator'],
+            ],
+            [
+                'module' => 'specialists',
+                'href' => $frontendPath . '/specialists/index.php',
+                'label' => 'Specialists',
+                'icon' => '＋',
+                'roles' => ['resident_specialist', 'locum_specialist', 'system_administrator'],
+            ],
+            [
+                'module' => 'therapy',
+                'href' => $frontendPath . '/therapy/index.php',
+                'label' => 'Therapy',
+                'icon' => '＋',
+                'roles' => ['therapist', 'system_administrator'],
+            ],
+            [
+                'module' => 'pharmacy',
+                'href' => $frontendPath . '/pharmacy/index.php',
+                'label' => 'Pharmacy',
+                'icon' => '＋',
+                'roles' => ['pharmacist', 'system_administrator'],
+            ],
+        ],
+    ],
+    [
+        'label' => 'Testing',
+        'links' => [
+            [
+                'module' => 'testing_desk',
+                'href' => $frontendPath . '/testing-desk/index.php',
+                'label' => 'Testing centre desk',
+                'icon' => '◷',
+                'roles' => ['testing_desk_clerk', 'system_administrator'],
+            ],
+            [
+                'module' => 'laboratory',
+                'href' => $frontendPath . '/laboratory/index.php',
+                'label' => 'Laboratory',
+                'icon' => '＋',
+                'roles' => ['laboratory_technician', 'system_administrator'],
+            ],
+            [
+                'module' => 'radiology',
+                'href' => $frontendPath . '/radiology/index.php',
+                'label' => 'Radiology',
+                'icon' => '＋',
+                'roles' => ['radiographer', 'system_administrator'],
+            ],
+            [
+                'module' => 'cardiac',
+                'href' => $frontendPath . '/cardiac/index.php',
+                'label' => 'Cardiac',
+                'icon' => '＋',
+                'roles' => ['cardiac_technician', 'system_administrator'],
+            ],
+        ],
+    ],
+    [
+        'label' => 'Operations',
+        'links' => [
+            [
+                'module' => 'billing',
+                'href' => $frontendPath . '/billing/index.php',
+                'label' => 'Billing',
+                'icon' => '$',
+                'roles' => ['cashier', 'system_administrator'],
+            ],
+            [
+                'module' => 'medical_aid',
+                'href' => $frontendPath . '/medical-aid/index.php',
+                'label' => 'Medical aid',
+                'icon' => '＋',
+                'roles' => [
+                    'medical_aid_officer',
+                    'cashier',
+                    'receptionist',
+                    'system_administrator',
+                ],
+            ],
+        ],
+    ],
+    [
+        'label' => 'Administration',
+        'links' => [
+            [
+                'module' => 'admin',
+                'href' => $frontendPath . '/admin/dashboard.php',
+                'label' => 'Administration',
+                'icon' => '⚙',
+                'roles' => ['system_administrator'],
+            ],
+        ],
     ],
 ];
-$isAdministrator = $staff['role_name'] === 'system_administrator';
-$selectedSidebarPage = $workspaceSidebar['active_page'] ?? $activePage;
+$workspaceSidebarLinks = $workspaceSidebar['links'] ?? [];
+$workspaceCaption = (string) ($workspaceSidebar['caption'] ?? 'CAREBRIDGE');
+$workspaceAriaLabel = (string) ($workspaceSidebar['aria_label'] ?? 'Staff navigation');
+$workspaceHelpTitle = (string) ($workspaceSidebar['help_title'] ?? 'CareBridge workspace');
+$workspaceHelpText = (string) ($workspaceSidebar['help_text']
+    ?? 'Use the links available for your staff role.');
+$escapeSidebar = static function ($value): string {
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+};
 ?>
-<aside class="sidebar admin-sidebar carebridge-sidebar" id="specialist-sidebar">
-    <a class="brand-lockup sidebar-brand" href="index.php">
+<aside class="sidebar admin-sidebar carebridge-sidebar<?= $compactWorkspaceNavigation ? ' carebridge-sidebar--compact' : '' ?>" id="staff-sidebar">
+    <a class="brand-lockup sidebar-brand" href="<?= $escapeSidebar($frontendPath . '/dashboard.php') ?>">
         <span class="brand-mark" aria-hidden="true">+</span>
         <span>Care<span class="brand-light">Bridge</span></span>
     </a>
-    <p class="sidebar-caption"><?= htmlspecialchars(
-        $isAdministrator ? 'CAREBRIDGE WORKSPACE' : $workspaceSidebar['caption'],
-        ENT_QUOTES,
-        'UTF-8'
-    ) ?></p>
-    <nav class="side-nav" aria-label="<?= htmlspecialchars(
-        $workspaceSidebar['aria_label'],
-        ENT_QUOTES,
-        'UTF-8'
-    ) ?>">
-        <a class="side-link" href="../dashboard.php"><span aria-hidden="true">⌂</span> Staff workspace</a>
-        <?php if ($isAdministrator): ?>
-            <a class="side-link" href="../admin/dashboard.php"><span aria-hidden="true">＋</span> Administration</a>
-            <a class="side-link" href="../reception/index.php"><span aria-hidden="true">⌕</span> Reception desk</a>
-            <a class="side-link" href="../nursing/index.php"><span aria-hidden="true">＋</span> Nursing</a>
-            <a class="side-link" href="../doctor/index.php"><span aria-hidden="true">＋</span> General doctor</a>
-            <a class="side-link" href="../testing-desk/index.php"><span aria-hidden="true">◷</span> Testing centre desk</a>
-            <a class="side-link" href="../laboratory/index.php"><span aria-hidden="true">＋</span> Laboratory</a>
-            <a class="side-link" href="../radiology/index.php"><span aria-hidden="true">＋</span> Radiology</a>
-            <a class="side-link" href="../cardiac/index.php"><span aria-hidden="true">＋</span> Cardiac</a>
-            <a class="side-link" href="../billing/index.php"><span aria-hidden="true">$</span> Cashier / Billing</a>
-            <a class="side-link" href="../medical-aid/index.php"><span aria-hidden="true">＋</span> Medical aid</a>
-            <a class="side-link" href="../therapy/index.php"><span aria-hidden="true">＋</span> Therapy</a>
-        <?php endif; ?>
-        <?php foreach ($workspaceSidebar['links'] as $link): ?>
-            <a class="side-link<?= $selectedSidebarPage === $link['page'] ? ' active' : '' ?>"
-               href="<?= htmlspecialchars($link['href'], ENT_QUOTES, 'UTF-8') ?>"
-               <?= $selectedSidebarPage === $link['page'] ? 'aria-current="page"' : '' ?>>
-                <span aria-hidden="true"><?= htmlspecialchars($link['icon'], ENT_QUOTES, 'UTF-8') ?></span>
-                <?= htmlspecialchars($link['label'], ENT_QUOTES, 'UTF-8') ?>
-            </a>
+    <p class="sidebar-caption"><?= $escapeSidebar($workspaceCaption) ?></p>
+    <nav class="side-nav" aria-label="<?= $escapeSidebar($workspaceAriaLabel) ?>">
+        <?php foreach ($navigationGroups as $group): ?>
+            <?php
+            $visibleLinks = array_values(array_filter(
+                $group['links'],
+                static function (array $link) use (
+                    $roleName,
+                    $compactWorkspaceNavigation,
+                    $activeModule
+                ): bool {
+                    if (!in_array($roleName, $link['roles'], true)) {
+                        return false;
+                    }
+                    return !$compactWorkspaceNavigation
+                        || in_array($link['module'], ['dashboard', $activeModule], true);
+                }
+            ));
+            ?>
+            <?php if ($visibleLinks !== []): ?>
+                <?php if (!$compactWorkspaceNavigation): ?>
+                    <p class="sidebar-group-title"><?= $escapeSidebar($group['label']) ?></p>
+                <?php endif; ?>
+                <?php foreach ($visibleLinks as $link): ?>
+                    <?php
+                    $isActive = $activeModule === $link['module']
+                        && !empty($workspaceSidebar['global_active']);
+                    ?>
+                    <a class="side-link<?= $isActive ? ' active' : '' ?>"
+                       href="<?= $escapeSidebar($link['href']) ?>"
+                       aria-label="<?= $escapeSidebar($link['label']) ?>"
+                       <?= $isActive ? 'aria-current="page"' : '' ?>>
+                        <span class="side-link-icon" aria-hidden="true"><?= $escapeSidebar($link['icon']) ?></span>
+                        <span class="side-link-label"><?= $escapeSidebar($link['label']) ?></span>
+                    </a>
+                <?php endforeach; ?>
+            <?php endif; ?>
         <?php endforeach; ?>
+        <?php if ($workspaceSidebarLinks !== []): ?>
+            <p class="sidebar-group-title"><?= $escapeSidebar($workspaceSidebar['group_label'] ?? 'This department') ?></p>
+            <?php foreach ($workspaceSidebarLinks as $link): ?>
+                <?php
+                $linkRoles = $link['roles'] ?? $allRoles;
+                if (!in_array($roleName, $linkRoles, true)) {
+                    continue;
+                }
+                $isActive = isset($link['page']) && $activePage === $link['page'];
+                ?>
+                <a class="side-link<?= $isActive ? ' active' : '' ?>"
+                   href="<?= $escapeSidebar($link['href']) ?>"
+                   aria-label="<?= $escapeSidebar($link['label']) ?>"
+                   <?= $isActive ? 'aria-current="page"' : '' ?>>
+                    <span class="side-link-icon" aria-hidden="true"><?= $escapeSidebar($link['icon'] ?? '•') ?></span>
+                    <span class="side-link-label"><?= $escapeSidebar($link['label']) ?></span>
+                </a>
+            <?php endforeach; ?>
+        <?php endif; ?>
     </nav>
     <div class="sidebar-bottom">
         <div class="sidebar-help">
             <span class="help-icon" aria-hidden="true">i</span>
-            <div><strong><?= htmlspecialchars($workspaceSidebar['help_title'], ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars($workspaceSidebar['help_text'], ENT_QUOTES, 'UTF-8') ?></small></div>
+            <div>
+                <strong><?= $escapeSidebar($workspaceHelpTitle) ?></strong>
+                <small><?= $escapeSidebar($workspaceHelpText) ?></small>
+            </div>
         </div>
         <span class="sidebar-version">CareBridge<br>Academic prototype</span>
     </div>

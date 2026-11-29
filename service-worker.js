@@ -1,39 +1,57 @@
 'use strict';
 
 const CACHE_PREFIX = 'carebridge-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v14`;
 const STATIC_ASSETS = [
     'frontend/assets/css/admin.css',
     'frontend/assets/css/auth.css',
     'frontend/assets/css/billing.css',
+    'frontend/assets/css/components.css',
     'frontend/assets/css/doctor.css',
+    'frontend/assets/css/emergency.css',
+    'frontend/assets/css/fees.css',
     'frontend/assets/css/layout.css',
     'frontend/assets/css/medical-aid.css',
+    'frontend/assets/css/monitoring.css',
     'frontend/assets/css/nursing.css',
+    'frontend/assets/css/pharmacy.css',
     'frontend/assets/css/reception.css',
     'frontend/assets/css/specialist.css',
+    'frontend/assets/css/staff-layout.css',
     'frontend/assets/css/testing.css',
     'frontend/assets/css/therapy.css',
+    'frontend/assets/css/tokens.css',
+    'frontend/assets/css/print.css',
+    'frontend/assets/css/ui-enhancements.css',
     'frontend/assets/js/admin.js',
     'frontend/assets/js/api.js',
     'frontend/assets/js/auth.js',
     'frontend/assets/js/billing.js',
     'frontend/assets/js/doctor.js',
+    'frontend/assets/js/emergency.js',
     'frontend/assets/js/layout.js',
     'frontend/assets/js/medical-aid.js',
     'frontend/assets/js/nursing.js',
     'frontend/assets/js/offline-queue.js',
+    'frontend/assets/js/pharmacy.js',
     'frontend/assets/js/reception.js',
+    'frontend/assets/js/reception-workspace.js',
     'frontend/assets/js/specialist.js',
+    'frontend/assets/js/staff-sidebar.js',
     'frontend/assets/js/testing.js',
     'frontend/assets/js/therapy.js',
+    'frontend/assets/js/ui-enhancements.js',
+    'frontend/assets/js/visit-status.js',
     'frontend/offline.html',
 ];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => Promise.all(
-            STATIC_ASSETS.map((asset) => cache.add(new URL(asset, self.registration.scope)))
+            STATIC_ASSETS.map((asset) => cache.add(new Request(
+                new URL(asset, self.registration.scope),
+                { cache: 'reload' }
+            )))
         )).then(() => self.skipWaiting())
     );
 });

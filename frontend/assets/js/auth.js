@@ -14,6 +14,7 @@
         element.classList.toggle('error', type === 'error');
         element.classList.toggle('success', type === 'success');
         element.hidden = false;
+        if (window.CareBridgeToast) window.CareBridgeToast.show(message, type);
     }
 
     function hideMessage(element) {
@@ -241,10 +242,326 @@
         return 'frontend/dashboard.php';
     }
 
+    async function dashboardData(route, options = {}) {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 10000);
+        let result;
+        try {
+            result = await request(route, {
+                ...options,
+                signal: controller.signal,
+            });
+        } catch (error) {
+            if (controller.signal.aborted) {
+                throw new Error('Dashboard data took too long to load. Check the server connection and retry.');
+            }
+            throw error;
+        } finally {
+            window.clearTimeout(timeout);
+        }
+
+        const { response, payload } = result;
+        if (!response.ok || !payload.success) {
+            throw new Error(errorMessage(payload, 'Could not load your role summary.'));
+        }
+        return payload.data;
+    }
+
+    function countCard(label, value, detail) {
+        return { label, value: String(value), detail };
+    }
+
+    function todayDate() {
+        const today = new Date();
+        return [
+            today.getFullYear(),
+            String(today.getMonth() + 1).padStart(2, '0'),
+            String(today.getDate()).padStart(2, '0'),
+        ].join('-');
+    }
+
+    async function roleSummary(role) {
+        if (role === 'system_administrator') {
+            const today = todayDate();
+            const data = await dashboardData('/api/admin/reports', {
+                query: { from: today, to: today },
+            });
+            const todaysRegistrations = (data.patients_per_day || []).reduce(
+                (total, row) => total + Number(row.patient_count || 0),
+                0
+            );
+            const paymentsToday = (data.revenue_by_date || []).reduce(
+                (total, row) => total + Number(row.revenue || 0),
+                0
+            );
+            return {
+                cards: [
+                    countCard('Patient registrations today', todaysRegistrations, 'Arrivals recorded today'),
+                    countCard('Specialist referrals', data.specialist_referrals || 0, 'Created today'),
+                    countCard('Outside referrals', data.outside_referrals || 0, 'Created today'),
+                    countCard('Payments today', paymentsToday.toFixed(2), 'Approved payment total'),
+                ],
+                focus: todaysRegistrations === 0
+                    ? 'No patient arrivals have been recorded today.'
+                    : `${todaysRegistrations} patient arrival${todaysRegistrations === 1 ? '' : 's'} recorded today.`,
+            };
+        }
+
+        if (role === 'receptionist') {
+            const data = await dashboardData('/api/reception/dashboard');
+            const stats = data.stats || {};
+            return {
+                cards: [
+                    countCard('Arrivals today', stats.todays_arrivals || 0, 'Visits registered today'),
+                    countCard('Waiting for processing', stats.waiting_for_processing || 0, 'Registered or awaiting ticket payment'),
+                    countCard('Awaiting ticket payment', stats.awaiting_ticket_payment || 0, 'Before nursing assessment'),
+                    countCard('Transferred to nursing', stats.transferred_to_nursing || 0, 'Ticket payment confirmed'),
+                ],
+                focus: Number(stats.waiting_for_processing || 0) === 0
+                    ? 'No patients waiting at reception.'
+                    : `${stats.waiting_for_processing} patient(s) waiting for reception processing.`,
+            };
+        }
+
+        if (role === 'nurse') {
+            const data = await dashboardData('/api/nursing/dashboard');
+            const stats = data.stats || {};
+            return {
+                cards: [
+                    countCard('Awaiting assessment', stats.awaiting_assessment || 0, 'Eligible for nursing'),
+                    countCard('Currently being assessed', stats.currently_assessing || 0, 'Assessment in progress'),
+                    countCard('Urgent patients', stats.urgent_patients || 0, 'Emergency workflow'),
+                    countCard('Awaiting doctor', stats.awaiting_doctor || 0, 'Ready for doctor review'),
+                ],
+                focus: Number(stats.awaiting_assessment || 0) === 0
+                    ? 'No patients waiting for nursing assessment.'
+                    : `${stats.awaiting_assessment} patient(s) waiting for nursing assessment.`,
+            };
+        }
+
+        if (role === 'general_doctor') {
+            const data = await dashboardData('/api/doctor/dashboard');
+            const stats = data.stats || {};
+            return {
+                cards: [
+                    countCard('Awaiting consultation', stats.awaiting_consultation || 0, 'Eligible doctor visits'),
+                    countCard('Awaiting test results', stats.awaiting_test_results || 0, 'Testing workflow'),
+                    countCard('Consultations today', stats.consultations_today || 0, 'General doctor records'),
+                    countCard('Pending specialist referrals', stats.specialist_referrals || 0, 'Assigned referrals'),
+                ],
+                focus: Number(stats.awaiting_consultation || 0) === 0
+                    ? 'No patients waiting for a doctor consultation.'
+                    : `${stats.awaiting_consultation} patient(s) waiting for consultation.`,
+            };
+        }
+
+        if (role === 'cashier') {
+            const today = todayDate();
+            const data = await dashboardData('/api/billing/dashboard', {
+                query: { from: today, to: today },
+            });
+            const stats = data.stats || {};
+            return {
+                cards: [
+                    countCard('Outstanding bills', stats.outstanding_bills || 0, 'Balance remains on the bill'),
+                    countCard('Visits awaiting payment', stats.awaiting_payment_visits || 0, 'Payment point queue'),
+                    countCard('Partially paid bills', stats.partially_paid_bills || 0, 'Balance still due'),
+                    countCard('Payments received today', stats.payments_received || '0.00', 'Approved payments'),
+                ],
+                focus: Number(stats.awaiting_payment_visits || 0) === 0
+                    ? 'No visits are currently waiting for payment.'
+                    : `${stats.awaiting_payment_visits} visit(s) waiting for payment.`,
+            };
+        }
+
+        if (role === 'resident_specialist' || role === 'locum_specialist') {
+            const data = await dashboardData('/api/specialists/referrals', {
+                query: { status: 'active' },
+            });
+            const referrals = data.referrals || [];
+            const pending = referrals.filter((referral) => {
+                const details = referral.details || {};
+                const referralDetails = details.referral || {};
+                return referralDetails.status === 'pending';
+            }).length;
+            const accepted = referrals.filter((referral) => {
+                const details = referral.details || {};
+                const referralDetails = details.referral || {};
+                return referralDetails.status === 'accepted';
+            }).length;
+            return {
+                cards: [
+                    countCard('Assigned referrals', referrals.length, 'Active specialist referrals'),
+                    countCard('Awaiting acceptance', pending, 'Assigned to your account'),
+                    countCard('Accepted referrals', accepted, 'Active specialist care'),
+                ],
+                focus: referrals.length === 0
+                    ? 'No specialist referrals are currently assigned to you.'
+                    : `${pending} referral(s) awaiting acceptance; ${accepted} accepted.`,
+            };
+        }
+
+        const testingRoutes = {
+            testing_desk_clerk: '/api/testing-desk/orders',
+            laboratory_technician: '/api/laboratory/orders',
+            radiographer: '/api/radiology/orders',
+            cardiac_technician: '/api/cardiac/orders',
+        };
+        if (testingRoutes[role]) {
+            const data = await dashboardData(testingRoutes[role]);
+            const orders = data.orders || [];
+            const ordered = orders.filter((order) => order.status === 'ordered').length;
+            const inProgress = orders.filter((order) => order.status === 'in_progress').length;
+            const completed = orders.filter((order) => order.status === 'completed').length;
+            return {
+                cards: [
+                    countCard('Awaiting routing / work', ordered, 'Orders not yet started'),
+                    countCard('In progress', inProgress, 'Orders being processed'),
+                    countCard('Completed', completed, 'Final results recorded'),
+                ],
+                focus: ordered + inProgress === 0
+                    ? 'No test orders are waiting for action.'
+                    : `${ordered + inProgress} test order(s) need attention.`,
+            };
+        }
+
+        if (role === 'emergency_doctor' || role === 'emergency_nurse') {
+            const data = await dashboardData('/api/emergency/queue');
+            const visits = data.visits || [];
+            return {
+                cards: [
+                    countCard('Emergency visits in progress', visits.length, 'Active emergency queue'),
+                    countCard('Emergency doctors on shift', '—', 'Recorded on each emergency encounter'),
+                    countCard('Emergency nurses on shift', '—', 'Recorded on each emergency encounter'),
+                ],
+                focus: visits.length === 0
+                    ? 'No emergency patients are currently waiting.'
+                    : `${visits.length} emergency visit(s) in progress.`,
+            };
+        }
+
+        if (role === 'therapist') {
+            const data = await dashboardData('/api/therapy/queue');
+            const referrals = data.referrals || [];
+            const active = referrals.filter((referral) =>
+                ['referred', 'in_progress'].includes(referral.status)
+            ).length;
+            const completed = referrals.filter((referral) => referral.status === 'completed').length;
+            return {
+                cards: [
+                    countCard('Active referrals', active, 'Referred or in progress'),
+                    countCard('Completed referrals', completed, 'Preserved in visit history'),
+                    countCard('Total referrals', referrals.length, 'Visible in your workspace'),
+                ],
+                focus: active === 0
+                    ? 'No therapy referrals are waiting for action.'
+                    : `${active} therapy referral(s) need attention.`,
+            };
+        }
+
+        if (role === 'pharmacist') {
+            const data = await dashboardData('/api/pharmacy/queue');
+            const visits = data.visits || [];
+            return {
+                cards: [
+                    countCard('Visits awaiting pharmacy', visits.length, 'Payment or dispensing action'),
+                    countCard('Emergency visits', visits.filter((visit) => Number(visit.is_emergency) === 1).length, 'Deferred charges may apply'),
+                    countCard('Medication-only visits', visits.filter((visit) => Number(visit.medication_collection_only) === 1).length, 'No ticket fee or nursing assessment'),
+                ],
+                focus: visits.length === 0
+                    ? 'No visits are currently waiting at the pharmacy.'
+                    : `${visits.length} visit(s) waiting at the pharmacy.`,
+            };
+        }
+
+        if (role === 'medical_aid_officer') {
+            const data = await dashboardData('/api/medical-aid/dashboard');
+            const stats = data.statistics || {};
+            return {
+                cards: [
+                    countCard('Active insurers', stats.active_providers || 0, 'Provider records'),
+                    countCard('Verified memberships', stats.verified_members || 0, 'Current coverage records'),
+                    countCard('Pending claims', stats.pending_claims || 0, 'Awaiting recorded response'),
+                    countCard('Rejected claims', stats.rejected_claims || 0, 'Require review'),
+                ],
+                focus: Number(stats.pending_claims || 0) === 0
+                    ? 'No medical-aid claims are awaiting a response.'
+                    : `${stats.pending_claims} claim(s) are awaiting a response.`,
+            };
+        }
+
+        return {
+            cards: [countCard('Workspace', 'Ready', 'Use the tools available for your role')],
+            focus: 'No role-specific summary is configured for this account.',
+        };
+    }
+
+    function renderSummary(summary) {
+        const grid = document.querySelector('[data-dashboard-summary]');
+        const focus = document.querySelector('[data-dashboard-focus]');
+        grid.replaceChildren();
+        (summary.cards || []).forEach((card, index) => {
+            const article = document.createElement('article');
+            article.className = 'stat-card';
+            const label = document.createElement('p');
+            label.textContent = card.label;
+            const value = document.createElement('strong');
+            value.textContent = String(card.value);
+            const detail = document.createElement('span');
+            detail.textContent = card.detail;
+            article.append(label, value, detail);
+            grid.appendChild(article);
+        });
+        grid.setAttribute('aria-busy', 'false');
+        focus.replaceChildren();
+        const icon = document.createElement('span');
+        icon.className = 'empty-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = '◷';
+        const message = document.createElement('strong');
+        message.textContent = summary.focus || 'Your work queues are ready.';
+        const context = document.createElement('p');
+        context.textContent = 'Figures are read-only and come from existing department endpoints.';
+        focus.append(icon, message, context);
+    }
+
+    async function loadDashboardSummary(user) {
+        const grid = document.querySelector('[data-dashboard-summary]');
+        const focus = document.querySelector('[data-dashboard-focus]');
+        grid.setAttribute('aria-busy', 'true');
+        try {
+            renderSummary(await roleSummary(user.role.name));
+        } catch (error) {
+            grid.replaceChildren();
+            grid.setAttribute('aria-busy', 'false');
+            const state = document.createElement('div');
+            state.className = 'dashboard-summary-error';
+            const text = document.createElement('p');
+            text.textContent = error.message && error.message.startsWith('Dashboard data took too long')
+                ? error.message
+                : 'Dashboard totals could not be loaded. Check your connection and try again.';
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'button button-outline';
+            retry.textContent = 'Retry';
+            retry.addEventListener('click', () => loadDashboardSummary(user));
+            state.append(text, retry);
+            grid.appendChild(state);
+            focus.replaceChildren();
+            const message = document.createElement('strong');
+            message.textContent = 'Current queue totals are unavailable.';
+            focus.appendChild(message);
+            if (window.CareBridgeToast) {
+                window.CareBridgeToast.show(text.textContent, 'error');
+            }
+        }
+    }
+
     async function initDashboard() {
         const message = document.getElementById('dashboard-message');
+        let user;
         try {
-            const user = await currentSession();
+            user = await currentSession();
             if (!user) {
                 window.location.replace(`${projectBase}auth/login.php?message=session-expired`);
                 return;
@@ -254,6 +571,7 @@
             document.getElementById('header-user-name').textContent = user.display_name;
             document.getElementById('header-user-role').textContent = user.role.name.replaceAll('_', ' ');
             document.getElementById('user-avatar').textContent = initials(user.display_name);
+            document.body.dataset.role = user.role.name;
             document.querySelectorAll('.admin-only').forEach((link) => {
                 link.hidden = user.role.name !== 'system_administrator';
             });
@@ -278,11 +596,25 @@
                 const roles = (link.dataset.roles || '').split(',').filter(Boolean);
                 link.hidden = !roles.includes(user.role.name);
             });
+            document.querySelectorAll('.side-nav .sidebar-group-title').forEach((heading) => {
+                let sibling = heading.nextElementSibling;
+                let hasVisibleLink = false;
+                while (sibling && !sibling.classList.contains('sidebar-group-title')) {
+                    if (sibling.matches('.side-link') && !sibling.hidden) {
+                        hasVisibleLink = true;
+                    }
+                    sibling = sibling.nextElementSibling;
+                }
+                heading.hidden = !hasVisibleLink;
+            });
+            document.getElementById('dashboard-subtitle').textContent =
+                `${user.role.name.replaceAll('_', ' ')} workspace overview and live queue totals.`;
         } catch (error) {
             window.location.replace(`${projectBase}auth/login.php?message=session-expired`);
             return;
         }
 
+        void loadDashboardSummary(user);
         document.getElementById('logout-button').addEventListener('click', async (event) => {
             const button = event.currentTarget;
             button.disabled = true;

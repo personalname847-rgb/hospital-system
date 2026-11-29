@@ -199,7 +199,7 @@
             return ['receptionist', 'system_administrator'].includes(role);
         }
         if (/^\/api\/nursing\/visits\/[1-9][0-9]*\/assessment$/.test(route)) {
-            return ['nurse', 'system_administrator'].includes(role);
+            return role === 'nurse';
         }
         return false;
     }
@@ -346,6 +346,9 @@
                         : 'The server did not confirm this item.';
                     await saveItem(item);
                     await refreshQueue();
+                    window.dispatchEvent(new CustomEvent('carebridge:queue-item-failed', {
+                        detail: { item },
+                    }));
                     break;
                 }
             }

@@ -23,6 +23,9 @@ $pages = [
     'reports' => ['Reports', 'Claims and settlement summary', 'Review reported claim values and remittances recorded in CareBridge.'],
 ];
 $page = $pages[$activePage] ?? $pages['dashboard'];
+$workspaceTitle = $page[0];
+$workspaceModuleLabel = 'Medical aid';
+$workspaceModuleHref = $basePath . '/frontend/medical-aid/index.php';
 $isManager = in_array($staff['role_name'], [
     'medical_aid_officer',
     'receptionist',
@@ -50,21 +53,22 @@ if (isset($rolePages[$staff['role_name']])
 $workspaceSidebar = [
     'caption' => 'MEDICAL AID',
     'aria_label' => 'Medical aid navigation',
+    'module' => 'medical_aid',
     'active_page' => $activePage,
+    'global_active' => $activePage === 'dashboard',
     'help_title' => 'Manual insurer records',
     'help_text' => 'Only record decisions and funds actually provided to staff.',
     'links' => [
-        ['page' => 'dashboard', 'href' => 'index.php', 'label' => 'Overview', 'icon' => '⌂'],
-        ['page' => 'providers', 'href' => 'providers.php', 'label' => 'Providers and schemes', 'icon' => '＋'],
-        ['page' => 'members', 'href' => 'members.php', 'label' => 'Members', 'icon' => '＋'],
-        ['page' => 'verification', 'href' => 'verification.php', 'label' => 'Verification', 'icon' => '✓'],
-        ['page' => 'authorisations', 'href' => 'authorisations.php', 'label' => 'Authorisations', 'icon' => '◷'],
-        ['page' => 'claims', 'href' => 'claims.php', 'label' => 'Claims', 'icon' => '$'],
-        ['page' => 'pending', 'href' => 'pending.php', 'label' => 'Pending claims', 'icon' => '◷'],
-        ['page' => 'rejected', 'href' => 'rejected.php', 'label' => 'Rejected claims', 'icon' => '↻'],
-        ['page' => 'remittances', 'href' => 'remittances.php', 'label' => 'Remittances', 'icon' => '$'],
-        ['page' => 'reconciliation', 'href' => 'reconciliation.php', 'label' => 'Reconciliation', 'icon' => '✓'],
-        ['page' => 'reports', 'href' => 'reports.php', 'label' => 'Reports', 'icon' => '▤'],
+        ['page' => 'providers', 'href' => $basePath . '/frontend/medical-aid/providers.php', 'label' => 'Providers and schemes', 'icon' => '＋'],
+        ['page' => 'members', 'href' => $basePath . '/frontend/medical-aid/members.php', 'label' => 'Members', 'icon' => '＋'],
+        ['page' => 'verification', 'href' => $basePath . '/frontend/medical-aid/verification.php', 'label' => 'Verification', 'icon' => '✓'],
+        ['page' => 'authorisations', 'href' => $basePath . '/frontend/medical-aid/authorisations.php', 'label' => 'Authorisations', 'icon' => '◷'],
+        ['page' => 'claims', 'href' => $basePath . '/frontend/medical-aid/claims.php', 'label' => 'Claims', 'icon' => '$'],
+        ['page' => 'pending', 'href' => $basePath . '/frontend/medical-aid/pending.php', 'label' => 'Pending claims', 'icon' => '◷'],
+        ['page' => 'rejected', 'href' => $basePath . '/frontend/medical-aid/rejected.php', 'label' => 'Rejected claims', 'icon' => '↻'],
+        ['page' => 'remittances', 'href' => $basePath . '/frontend/medical-aid/remittances.php', 'label' => 'Remittances', 'icon' => '$'],
+        ['page' => 'reconciliation', 'href' => $basePath . '/frontend/medical-aid/reconciliation.php', 'label' => 'Reconciliation', 'icon' => '✓'],
+        ['page' => 'reports', 'href' => $basePath . '/frontend/medical-aid/reports.php', 'label' => 'Reports', 'icon' => '▤'],
     ],
 ];
 if ($staff['role_name'] === 'cashier') {
@@ -114,10 +118,12 @@ $initial = $initialMatch[0] ?? 'M';
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/medical-aid.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/staff-layout.css">
     <script src="../assets/js/layout.js" defer></script>
     <script src="../assets/js/offline-queue.js" defer></script>
     <script src="../assets/js/api.js" defer></script>
     <script src="../assets/js/medical-aid.js" defer></script>
+    <script src="../assets/js/staff-sidebar.js" defer></script>
 </head>
 <body class="dashboard-page admin-page medical-aid-page"
       data-base-path="<?= $escape($basePath) ?>"
@@ -128,10 +134,7 @@ $initial = $initialMatch[0] ?? 'M';
     <div class="dashboard-layout">
         <?php require __DIR__ . '/../includes/carebridge-sidebar.php'; ?>
         <main class="dashboard-main">
-            <header class="topbar">
-                <div class="topbar-title"><span class="mobile-brand-mark" aria-hidden="true">+</span><span><?= $escape($page[0]) ?></span></div>
-                <div class="topbar-actions"><span class="user-avatar"><?= $escape($initial) ?></span><div class="user-summary"><strong><?= $escape($staff['display_name']) ?></strong><span><?= $escape(str_replace('_', ' ', $staff['role_name'])) ?></span></div><button class="button button-outline button-logout" type="button" data-sign-out>Sign out</button></div>
-            </header>
+            <?php require __DIR__ . '/../includes/carebridge-topbar.php'; ?>
             <section class="dashboard-content admin-content medical-aid-content"
                      data-can-manage="<?= $isManager ? 'true' : 'false' ?>"
                      data-can-bill="<?= $isBilling ? 'true' : 'false' ?>">
@@ -204,10 +207,10 @@ $initial = $initialMatch[0] ?? 'M';
                     <?php elseif (in_array($activePage, ['pending', 'rejected'], true)): ?>
                         <section class="admin-panel medical-aid-panel"><div class="admin-panel-heading"><div><h2><?= $activePage === 'pending' ? 'Pending claims' : 'Rejected claims' ?></h2></div></div><div class="medical-aid-table-wrap"><table class="admin-table medical-aid-table"><thead><tr><th>Claim / invoice</th><th>Patient / member</th><th>Provider</th><th>Status</th><th>Claimed</th><th>Approved</th><th>Patient co-pay</th><th>Reason / feedback</th></tr></thead><tbody data-filtered-claim-rows><tr><td colspan="8">Loading claims…</td></tr></tbody></table></div></section>
                     <?php elseif ($activePage === 'remittances'): ?>
-                        <section class="admin-panel medical-aid-panel"><div class="admin-panel-heading"><div><h2>Record funds received</h2><p>Enter the actual payment reference and amount; do not record expected or simulated payments.</p></div></div><form class="medical-aid-form" data-form="remittance"><label class="medical-aid-field">Insurer <select name="provider_id" required data-provider-select></select></label><label class="medical-aid-field">Payment reference <input name="payment_reference" maxlength="150" required></label><label class="medical-aid-field">Amount received <input name="amount" type="number" min="0.01" step="0.01" required></label><label class="medical-aid-field">Received at <input name="received_at" type="datetime-local" required></label><label class="medical-aid-field medical-aid-wide">Notes <textarea name="notes" maxlength="2000" rows="2"></textarea></label><button class="button button-primary" type="submit">Record remittance</button></form></section>
+                        <section class="admin-panel medical-aid-panel"><div class="admin-panel-heading"><div><h2>Record funds received</h2><p>Enter the actual payment reference and amount; do not record expected or simulated payments.</p></div></div><form class="medical-aid-form" data-form="remittance" data-confirm="Record this received remittance?"><label class="medical-aid-field">Insurer <select name="provider_id" required data-provider-select></select></label><label class="medical-aid-field">Payment reference <input name="payment_reference" maxlength="150" required></label><label class="medical-aid-field">Amount received <input name="amount" type="number" min="0.01" step="0.01" required></label><label class="medical-aid-field">Received at <input name="received_at" type="datetime-local" required></label><label class="medical-aid-field medical-aid-wide">Notes <textarea name="notes" maxlength="2000" rows="2"></textarea></label><button class="button button-primary" type="submit">Record remittance</button></form></section>
                         <section class="admin-panel medical-aid-panel"><div class="admin-panel-heading"><div><h2>Recorded remittances</h2></div></div><div class="medical-aid-table-wrap"><table class="admin-table medical-aid-table"><thead><tr><th>Insurer / reference</th><th>Received</th><th>Amount</th><th>Allocated</th><th>Unallocated</th></tr></thead><tbody data-remittance-rows><tr><td colspan="5">Loading remittances…</td></tr></tbody></table></div></section>
                     <?php elseif ($activePage === 'reconciliation'): ?>
-                        <section class="admin-panel medical-aid-panel"><div class="admin-panel-heading"><div><h2>Allocate received remittance</h2><p>Each allocation creates a linked approved payment against the existing patient invoice.</p></div></div><form class="medical-aid-form" data-form="allocation"><label class="medical-aid-field">Remittance ID <input name="remittance_id" inputmode="numeric" required></label><label class="medical-aid-field">Approved claim ID <input name="claim_id" inputmode="numeric" required></label><label class="medical-aid-field">Amount to allocate <input name="amount" type="number" min="0.01" step="0.01" required></label><button class="button button-primary" type="submit">Allocate received funds</button></form></section>
+                        <section class="admin-panel medical-aid-panel"><div class="admin-panel-heading"><div><h2>Allocate received remittance</h2><p>Each allocation creates a linked approved payment against the existing patient invoice.</p></div></div><form class="medical-aid-form" data-form="allocation" data-confirm="Allocate these received funds to the approved patient claim?"><label class="medical-aid-field">Remittance ID <input name="remittance_id" inputmode="numeric" required></label><label class="medical-aid-field">Approved claim ID <input name="claim_id" inputmode="numeric" required></label><label class="medical-aid-field">Amount to allocate <input name="amount" type="number" min="0.01" step="0.01" required></label><button class="button button-primary" type="submit">Allocate received funds</button></form></section>
                         <section class="admin-panel medical-aid-panel"><div class="admin-panel-heading"><div><h2>Reconciliation status</h2></div></div><div class="medical-aid-table-wrap"><table class="admin-table medical-aid-table"><thead><tr><th>Remittance</th><th>Received</th><th>Amount</th><th>Allocated</th><th>Unallocated</th></tr></thead><tbody data-remittance-rows><tr><td colspan="5">Loading reconciliation…</td></tr></tbody></table></div></section>
                         <section class="admin-panel medical-aid-panel"><div class="admin-panel-heading"><div><h2>Approved claims awaiting allocation</h2></div></div><div class="medical-aid-table-wrap"><table class="admin-table medical-aid-table"><thead><tr><th>Claim</th><th>Patient</th><th>Approved</th><th>Already remitted</th><th>Status</th></tr></thead><tbody data-approved-claim-rows><tr><td colspan="5">Loading claims…</td></tr></tbody></table></div></section>
                     <?php else: ?>
